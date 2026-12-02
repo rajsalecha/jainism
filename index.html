@@ -570,16 +570,7 @@
       </a>
 
       <div class="header-actions">
-        <a
-          class="repo-link"
-          href="https://github.com/rajsalecha/jainism"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <span>GitHub Repo</span>
-          <span aria-hidden="true">↗</span>
-        </a>
-
+      
         <button
           id="themeToggle"
           type="button"
@@ -597,7 +588,7 @@
   <!-- Main Launcher Content -->
   <main class="container">
     <section class="hero" aria-labelledby="hero-heading">
-      <div class="hero-eyebrow">GitHub Pages Flow Hub</div>
+     
       <h2 id="hero-heading">Interactive Jainism &amp; Thokada Explorers</h2>
       <p>
         Launch standalone HTML flow visualizers for Jain doctrinal concepts. Select a flow below to
@@ -662,14 +653,7 @@
   <!-- Footer -->
   <footer class="site-footer">
     <div class="container footer-inner">
-      <span>rajsalecha/jainism · GitHub Pages Launcher</span>
-      <a
-        href="https://github.com/rajsalecha/jainism/blob/main/gati_agati_thokada_interactive_graph.html"
-        target="_blank"
-        rel="noopener noreferrer"
-      >
-        gati_agati_thokada_interactive_graph.html on GitHub ↗
-      </a>
+      <span>rajsalecha/jainism</span>
     </div>
   </footer>
 
@@ -684,8 +668,6 @@
          - tag: short doctrinal/technical badge
          - category: filter category label (e.g., "Thokada", "Gunasthana", "Karma")
          - description: concise summary of what the interactive flow highlights
-         - href: relative path for GitHub Pages (e.g., "./next_flow.html")
-         - githubUrl: direct GitHub blob URL for viewing/editing source
          - featured: boolean to highlight primary/featured flows
        ======================================================================== */
     const FLOW_REGISTRY = [
@@ -869,18 +851,10 @@
 
               <div class="card-actions">
                 <a class="btn-launch" href="${escapeHtml(flow.href)}">
-                  <span>Open Interactive Flow</span>
+                  <span>Open</span>
                   <span aria-hidden="true">→</span>
                 </a>
-                <a
-                  class="btn-source"
-                  href="${escapeHtml(flow.githubUrl)}"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  <span>View on GitHub</span>
-                  <span aria-hidden="true">↗</span>
-                </a>
+               
               </div>
             </article>
           `;
