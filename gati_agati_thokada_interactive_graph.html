@@ -1,0 +1,1792 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gati & Agati Thokada — 563 Bheda Interactive Node Graph</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    /* Custom Scrollbars & Graph Animations */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.4); }
+    ::-webkit-scrollbar-thumb { background: rgba(100, 116, 139, 0.5); border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(148, 163, 184, 0.8); }
+
+    @keyframes dashFlow {
+      to { stroke-dashoffset: -24; }
+    }
+    .flow-edge-agati {
+      stroke-dasharray: 6 6;
+      animation: dashFlow 1.2s linear infinite;
+    }
+    .flow-edge-gati {
+      stroke-dasharray: 6 6;
+      animation: dashFlow 1.2s linear infinite;
+    }
+    .node-card {
+      transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .node-card:hover {
+      transform: translateY(-1px);
+    }
+    .glass-panel {
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 font-sans antialiased selection:bg-amber-500/30 selection:text-amber-200 overflow-x-hidden">
+
+  <!-- Top Header Bar -->
+  <header class="sticky top-0 z-40 border-b border-slate-800/80 bg-slate-950/90 glass-panel px-4 py-3">
+    <div class="max-w-[1600px] mx-auto flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-500 via-orange-500 to-rose-600 flex items-center justify-center shadow-lg shadow-amber-500/20 font-bold text-slate-950 text-lg">
+          ॐ
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-white">Gati &amp; Agati Thokada</h1>
+            <span class="px-2 py-0.5 text-[11px] font-mono font-semibold rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30">563 BHEDAS</span>
+          </div>
+          <p class="text-xs text-slate-400">Jain Agam Doctrinal State-Transition Graph • Paryapta &amp; Aparyapta Variations</p>
+        </div>
+      </div>
+
+      <!-- View Controls & Legend -->
+      <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+        <!-- View Mode Switch -->
+        <div class="inline-i rounded-xl bg-slate-900 p-1 border border-slate-800">
+          <button id="btnModeGrouped" onclick="setGraphMode('grouped')" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-800 text-white shadow transition">
+            Node Flow Graph
+          </button>
+          <button id="btnModeMatrix" onclick="setGraphMode('matrix')" class="px-3 py-1.5 text-xs font-semibold rounded-lg text-slate-400 hover:text-white transition">
+            563-Bheda Matrix
+          </button>
+        </div>
+
+        <!-- Legend Pills -->
+        <div class="hidden xl:flex items-center gap-3 text-xs bg-slate-900/80 border border-slate-800 rounded-xl px-3 py-1.5">
+          <span class="flex items-center gap-1.5 text-emerald-400 font-medium">
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]"></span> Agati (Incoming)
+          </span>
+          <span class="text-slate-700">|</span>
+          <span class="flex items-center gap-1.5 text-amber-400 font-medium">
+            <span class="w-2.5 h-2.5 rounded-full bg-amber-400 shadow-[0_0_8px_#fbbf24]"></span> Gati (Outgoing)
+          </span>
+          <span class="text-slate-700">|</span>
+          <span class="font-mono text-[11px] text-slate-300"><strong class="text-sky-400">P</strong> = Paryapta</span>
+          <span class="font-mono text-[11px] text-slate-300"><strong class="text-rose-400">Ap</strong> = Aparyapta</span>
+        </div>
+
+        <!-- Mobile Sidebar Drawer Toggle -->
+        <button onclick="toggleSidebar()" class="lg:hidden px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-semibold text-white shadow">
+          Variations List
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace Layout -->
+  <div class="max-w-[1600px] mx-auto flex flex-col lg:flex-row min-h-[calc(100vh-65px)]">
+
+    <!-- LEFT SIDEBAR: All Variations Explorer (Paryapta & Aparyapta Split) -->
+    <aside id="sidebarPanel" class="fixed inset-y-0 left-0 z-50 w-80 sm:w-96 lg:w-80 xl:w-96 lg:static bg-slate-900/95 lg:bg-slate-900/40 border-r border-slate-800/80 flex flex-col transform -translate-x-full lg:translate-x-0 transition-transform duration-300">
+      <div class="p-3.5 border-b border-slate-800/80 space-y-2.5">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Select Variation + State</span>
+          <button onclick="toggleSidebar()" class="lg:hidden text-xs text-slate-400 hover:text-white px-2 py-1 rounded bg-slate-800">Close</button>
+        </div>
+
+        <!-- Search Input -->
+        <div class="relative">
+          <input id="searchInput" type="text" placeholder="Search (e.g. 1st Naraki, Aparyapta, Tirthankar)..."
+            oninput="renderSidebarList()"
+            class="w-full bg-slate-950 border border-slate-800 rounded-xl pl-8 pr-3 py-2 text-xs text-slate-100 placeholder-slate-500 focus:outline-none focus:border-amber-500/60" />
+          <svg class="w-3.5 h-3.5 text-slate-500 absolute left-2.5 top-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"/>
+          </svg>
+        </div>
+
+        <!-- Category Filter Tabs -->
+        <div class="flex flex-wrap gap-1" id="categoryTabs">
+          <button onclick="setCategoryFilter('all')" data-cat="all" class="cat-btn px-2 py-1 rounded-lg text-[11px] font-semibold bg-amber-500 text-slate-950">All</button>
+          <button onclick="setCategoryFilter('narak')" data-cat="narak" class="cat-btn px-2 py-1 rounded-lg text-[11px] font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700">Narak (1-7)</button>
+          <button onclick="setCategoryFilter('dev')" data-cat="dev" class="cat-btn px-2 py-1 rounded-lg text-[11px] font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700">Devagati</button>
+          <button onclick="setCategoryFilter('tiryanch')" data-cat="tiryanch" class="cat-btn px-2 py-1 rounded-lg text-[11px] font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700">Tiryanch</button>
+          <button onclick="setCategoryFilter('manushya')" data-cat="manushya" class="cat-btn px-2 py-1 rounded-lg text-[11px] font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700">Manushya</button>
+          <button onclick="setCategoryFilter('special')" data-cat="special" class="cat-btn px-2 py-1 rounded-lg text-[11px] font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700">Special / Veda</button>
+        </div>
+
+        <!-- Paryapta / Aparyapta Filter Pills -->
+        <div class="flex items-center gap-1.5 pt-0.5">
+          <span class="text-[10px] uppercase font-bold text-slate-500">State:</span>
+          <button onclick="setStateFilter('all')" data-st="all" class="st-btn px-2 py-0.5 rounded-md text-[11px] font-medium bg-indigo-500/20 text-indigo-300 border border-indigo-500/40">All</button>
+          <button onclick="setStateFilter('Paryapta')" data-st="Paryapta" class="st-btn px-2 py-0.5 rounded-md text-[11px] font-medium bg-slate-800/80 text-slate-400 border border-slate-700/60">+ Paryapta</button>
+          <button onclick="setStateFilter('Aparyapta')" data-st="Aparyapta" class="st-btn px-2 py-0.5 rounded-md text-[11px] font-medium bg-slate-800/80 text-slate-400 border border-slate-700/60">+ Aparyapta</button>
+        </div>
+      </div>
+
+      <!-- Scrollable List of Variations -->
+      <div id="variationList" class="flex-1 overflow-y-auto p-2.5 space-y-1.5 max-h-[calc(100vh-225px)]">
+        <!-- Populated dynamically -->
+      </div>
+    </aside>
+
+    <!-- MAIN INTERACTIVE GRAPH AREA -->
+    <main class="flex-1 flex flex-col p-3 sm:p-5 overflow-x-hidden">
+
+      <!-- Quick Banner / Summary Strip -->
+      <div id="doctrinalBanner" class="mb-4 rounded-2xl bg-gradient-to-r from-slate-900 via-slate-900 to-indigo-950/50 border border-slate-800 p-3.5 sm:p-4 flex flex-col md:flex-row items-start md:items-center justify-between gap-3">
+        <div class="space-y-1">
+          <div class="flex flex-wrap items-center gap-2">
+            <span id="bannerCategoryBadge" class="px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider bg-rose-500/20 text-rose-300 border border-rose-500/30">Narak Gati</span>
+            <h2 id="bannerTitle" class="text-base sm:text-lg font-bold text-white">1st Naraki (Ghamma) + Aparyapta</h2>
+          </div>
+          <p id="bannerRule" class="text-xs sm:text-sm text-slate-300 leading-relaxed max-w-4xl">
+            Loading doctrinal note...
+          </p>
+        </div>
+
+        <!-- Quick Paryapta <-> Aparyapta Switcher -->
+        <div id="pairToggleContainer" class="shrink-0 flex items-center gap-1.5 bg-slate-950 p-1.5 rounded-xl border border-slate-800">
+          <!-- Dynamically populated toggle buttons for P vs Ap of the same base entity -->
+        </div>
+      </div>
+
+      <!-- VIEW 1: 3-COLUMN INTERACTIVE NODE/GRAPH DIAGRAM -->
+      <div id="groupedGraphView" class="relative flex-1 rounded-2xl bg-slate-900/30 border border-slate-800/80 p-3 sm:p-5 overflow-hidden">
+        <!-- SVG Overlay for Animated Directional Edges -->
+        <svg id="graphEdgesSvg" class="hidden lg:block absolute inset-0 w-full h-full pointer-events-none z-10"></svg>
+
+        <div class="relative z-20 grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-8 items-start">
+
+          <!-- COLUMN 1: AGATI (INCOMING ORIGINS - 563 BHEDA NODES) -->
+          <div class="lg:col-span-4 space-y-3">
+            <div class="flex items-center justify-between bg-emerald-950/30 border border-emerald-500/30 rounded-xl px-3.5 py-2.5">
+              <div>
+                <div class="flex items-center gap-2">
+                  <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                  <h3 class="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-emerald-300">Agati (Incoming Origins)</h3>
+                </div>
+                <p class="text-[11px] text-emerald-200/70">Where jivas come from into this state</p>
+              </div>
+              <div class="text-right">
+                <span id="agatiTotalCount" class="text-xl sm:text-2xl font-mono font-extrabold text-emerald-400">25</span>
+                <span class="block text-[10px] font-mono text-emerald-300/70">/ 371 dying</span>
+              </div>
+            </div>
+
+            <!-- Incoming Bheda Node Groups -->
+            <div id="agatiNodesContainer" class="space-y-2.5">
+              <!-- Populated dynamically -->
+            </div>
+          </div>
+
+          <!-- COLUMN 2: CENTER SELECTED VARIATION NODE -->
+          <div class="lg:col-span-4 lg:sticky lg:top-24 space-y-4">
+            <div id="centerFocusNode" class="rounded-2xl bg-gradient-to-b from-slate-900 via-slate-900 to-slate-950 border-2 border-amber-500/70 shadow-2xl shadow-amber-500/10 p-4 sm:p-5 space-y-4">
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <span class="text-[10px] font-mono uppercase tracking-widest text-amber-400 font-bold">Active Jiva State Node</span>
+                  <h3 id="centerNodeTitle" class="text-lg sm:text-xl font-extrabold text-white mt-0.5">1st Naraki + Aparyapta</h3>
+                  <p id="centerNodeSanskrit" class="text-xs text-slate-400 mt-0.5">Prathama Narak (Ghamma) • Labdhi/Nirvritti Aparyapta</p>
+                </div>
+                <span id="centerStateBadge" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-rose-500/20 text-rose-300 border border-rose-500/40">
+                  Aparyapta
+                </span>
+              </div>
+
+              <!-- Flow Metrics Summary Box -->
+              <div class="grid grid-cols-2 gap-2.5">
+                <div class="rounded-xl bg-emerald-950/30 border border-emerald-500/30 p-3 text-center">
+                  <div class="text-[11px] font-semibold text-emerald-300 uppercase">Agati Inflow</div>
+                  <div id="centerAgatiMetric" class="text-2xl font-mono font-extrabold text-emerald-400 mt-0.5">25</div>
+                  <div id="centerAgatiSub" class="text-[10px] text-emerald-200/70 mt-0.5">25 Paryapt • 0 Aparyapt</div>
+                </div>
+                <div class="rounded-xl bg-amber-950/30 border border-amber-500/30 p-3 text-center">
+                  <div class="text-[11px] font-semibold text-amber-300 uppercase">Gati Outflow</div>
+                  <div id="centerGatiMetric" class="text-2xl font-mono font-extrabold text-amber-400 mt-0.5">40</div>
+                  <div id="centerGatiSub" class="text-[10px] text-amber-200/70 mt-0.5">20 Paryapt • 20 Aparyapt</div>
+                </div>
+              </div>
+
+              <!-- Paryapta vs Aparyapta Comparison & Rules -->
+              <div class="rounded-xl bg-slate-950/90 border border-slate-800 p-3.5 space-y-2">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-bold text-slate-200">Paryapti &amp; Thokada Rule</span>
+                  <span class="text-[10px] font-mono text-slate-400">Bhagavati / Pannavana</span>
+                </div>
+                <p id="centerRuleDetail" class="text-xs text-slate-300 leading-relaxed">
+                  Detailed rule text...
+                </p>
+              </div>
+
+              <!-- Breakdown Lists -->
+              <div class="space-y-2 text-xs">
+                <div class="rounded-xl bg-slate-900/90 border border-emerald-500/20 p-3">
+                  <div class="font-bold text-emerald-400 mb-1 flex items-center justify-between">
+                    <span>← Agati Breakdown</span>
+                    <span id="agatiFormulaBadge" class="font-mono text-[10px] text-emerald-300/80">15+5+5 = 25</span>
+                  </div>
+                  <ul id="agatiBreakdownList" class="space-y-1 text-slate-300 text-[11px] list-disc list-inside"></ul>
+                </div>
+
+                <div class="rounded-xl bg-slate-900/90 border border-amber-500/20 p-3">
+                  <div class="font-bold text-amber-400 mb-1 flex items-center justify-between">
+                    <span>Gati Breakdown →</span>
+                    <span id="gatiFormulaBadge" class="font-mono text-[10px] text-amber-300/80">30+10 = 40</span>
+                  </div>
+                  <ul id="gatiBreakdownList" class="space-y-1 text-slate-300 text-[11px] list-disc list-inside"></ul>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- COLUMN 3: GATI (OUTGOING DESTINATIONS - 563 BHEDA + MOKSHA/AMAR) -->
+          <div class="lg:col-span-4 space-y-3">
+            <div class="flex items-center justify-between bg-amber-950/30 border border-amber-500/30 rounded-xl px-3.5 py-2.5">
+              <div>
+                <div class="flex items-center gap-2">
+                  <span class="w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse"></span>
+                  <h3 class="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-amber-300">Gati (Outgoing Destinations)</h3>
+                </div>
+                <p class="text-[11px] text-amber-200/70">Where jivas go upon completing Ayu</p>
+              </div>
+              <div class="text-right">
+                <span id="gatiTotalCount" class="text-xl sm:text-2xl font-mono font-extrabold text-amber-400">40</span>
+                <span class="block text-[10px] font-mono text-amber-300/70">/ 563 bhedas</span>
+              </div>
+            </div>
+
+            <!-- Special Terminal Nodes (Moksha / Amar) -->
+            <div id="specialTerminalNodes" class="grid grid-cols-2 gap-2">
+              <div id="node-gati-moksha" class="node-card rounded-xl p-2.5 border border-slate-800 bg-slate-900/60 opacity-45">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-bold text-purple-300">✦ Moksha (Siddha)</span>
+                  <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-purple-500/20 text-purple-300">Liberation</span>
+                </div>
+                <p class="text-[10px] text-slate-400 mt-1">0 Samsaric Bhedas • Infinite Bliss</p>
+              </div>
+              <div id="node-gati-amar" class="node-card rounded-xl p-2.5 border border-slate-800 bg-slate-900/60 opacity-45">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-bold text-cyan-300">∞ Amar (No Death)</span>
+                  <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-cyan-500/20 text-cyan-300">Invariant</span>
+                </div>
+                <p class="text-[10px] text-slate-400 mt-1">Does not die in this Gunasthana/State</p>
+              </div>
+            </div>
+
+            <!-- Outgoing Bheda Node Groups -->
+            <div id="gatiNodesContainer" class="space-y-2.5">
+              <!-- Populated dynamically -->
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- VIEW 2: EXPANDED 563-BHEDA GRANULAR MATRIX VIEW -->
+      <div id="matrixGraphView" class="hidden flex-1 rounded-2xl bg-slate-900/30 border border-slate-800/80 p-4 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
+          <div>
+            <h3 class="text-sm font-bold text-white">Complete 563-Bheda Granular Paryapta / Aparyapta Map</h3>
+            <p class="text-xs text-slate-400">Every unit cell shows exact <span class="text-sky-400 font-semibold">Paryapta (P)</span> and <span class="text-rose-400 font-semibold">Aparyapta (Ap)</span> participation in <span class="text-emerald-400 font-semibold">Agati</span> &amp; <span class="text-amber-400 font-semibold">Gati</span> for the selected variation.</p>
+          </div>
+          <div class="flex items-center gap-3 text-xs">
+            <span class="px-2 py-1 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 font-mono">Green Border = Agati</span>
+            <span class="px-2 py-1 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30 font-mono">Amber Fill = Gati</span>
+            <span class="px-2 py-1 rounded bg-gradient-to-r from-emerald-500/20 to-amber-500/20 text-white border border-emerald-400 font-mono">Both = Agati &amp; Gati</span>
+          </div>
+        </div>
+        <div id="granularMatrixContainer" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
+          <!-- Populated dynamically -->
+        </div>
+      </div>
+
+    </main>
+  </div>
+
+  <!-- Floating Interactive Tooltip -->
+  <div id="graphTooltip" class="fixed z-50 pointer-events-none hidden max-w-xs rounded-xl bg-slate-900/95 border border-slate-700 shadow-2xl p-3 text-xs space-y-1.5">
+    <div id="tooltipTitle" class="font-bold text-white"></div>
+    <div id="tooltipBody" class="text-slate-300 leading-relaxed"></div>
+    <div id="tooltipHint" class="text-[10px] font-mono text-amber-400 pt-1 border-t border-slate-800">Click node to inspect its own Gati &amp; Agati</div>
+  </div>
+
+<script>
+/**
+ * ============================================================================
+ * 1. CANONICAL 563 BHEDA TAXONOMY (GATI-AGATI THOKADA)
+ * ============================================================================
+ * Total = 14 Naraki + 48 Tiryanch + 303 Manushya + 198 Dev = 563 Bhedas
+ * Note on 371 Dying Bhedas (Samuchchaya Agati):
+ * 563 - 192 (7 Naraki Ap + 86 Yuglik Ap + 99 Dev Ap) = 371 Bhedas that die.
+ */
+const BHEDA_GROUPS = [
+  // --- NARAK GATI (14 BHEDAS) ---
+  { id: 'narak_1', gati: 'Naraki', label: '1st Narak (Ghamma)', pCount: 1, apCount: 1, jumpId: 'narak_1_ap', note: 'Ratnaprabha Prithvi • Max life 1 Sagaropama' },
+  { id: 'narak_2', gati: 'Naraki', label: '2nd Narak (Vamsha)', pCount: 1, apCount: 1, jumpId: 'narak_2_ap', note: 'Sharkaraprabha Prithvi • Max life 3 Sagaropama' },
+  { id: 'narak_3', gati: 'Naraki', label: '3rd Narak (Shila)', pCount: 1, apCount: 1, jumpId: 'narak_3_ap', note: 'Valukaprabha Prithvi • Max life 7 Sagaropama' },
+  { id: 'narak_4', gati: 'Naraki', label: '4th Narak (Anjana)', pCount: 1, apCount: 1, jumpId: 'narak_4_ap', note: 'Pankaprabha Prithvi • Max life 10 Sagaropama' },
+  { id: 'narak_5', gati: 'Naraki', label: '5th Narak (Arishta)', pCount: 1, apCount: 1, jumpId: 'narak_5_ap', note: 'Dhumaprabha Prithvi • Max life 17 Sagaropama' },
+  { id: 'narak_6', gati: 'Naraki', label: '6th Narak (Magha)', pCount: 1, apCount: 1, jumpId: 'narak_6_ap', note: 'Tamahprabha Prithvi • Max life 22 Sagaropama' },
+  { id: 'narak_7', gati: 'Naraki', label: '7th Narak (Maghavati)', pCount: 1, apCount: 1, jumpId: 'narak_7_ap', note: 'Mahatamahprabha Prithvi • Max life 33 Sagaropama • No Stri-veda' },
+
+  // --- TIRYANCH GATI (48 BHEDAS) ---
+  // 16 Sthavara (4 elements × Sukshma/Badar × P/Ap = 16) + 6 Vanaspati (Sukshma, Sadharan, Pratyek × P/Ap = 6) + 6 Viklendriya (2,3,4 sensed × P/Ap = 6) + 10 Asanni 5-indriya + 10 Sanni 5-indriya = 48!
+  { id: 'tir_badar_p_a_v', gati: 'Tiryanch', label: 'Badar Prithvi, Ap & Pratyek Vanaspati', pCount: 3, apCount: 3, jumpId: 'tir_badar_pav_p', note: 'Gross Earth, Water & Individual Plant bodied (3 × P/Ap = 6)' },
+  { id: 'tir_sukshma_pav', gati: 'Tiryanch', label: 'Sukshma Prithvi, Ap & Sukshma/Sadharan Vanaspati', pCount: 4, apCount: 4, jumpId: 'tir_ekendriya_other_p', note: 'Subtle Earth/Water + Subtle & Common (Nigoda) Plants (4 × P/Ap = 8)' },
+  { id: 'tir_tejas_vayu', gati: 'Tiryanch', label: 'Tejas (Fire) & Vayu (Air) — Sukshma & Badar', pCount: 4, apCount: 4, jumpId: 'tir_ekendriya_other_p', note: 'Fire & Air bodied beings (2 × 2 × P/Ap = 8) • Excluded from Samyak Drishti & Asanni Manushya Agati' },
+  { id: 'tir_viklendriya', gati: 'Tiryanch', label: 'Viklendriya (2, 3 & 4-Sensed)', pCount: 3, apCount: 3, jumpId: 'tir_ekendriya_other_p', note: 'Beindriya, Teindriya & Chaurindriya (3 × P/Ap = 6)' },
+  { id: 'tir_asanni_5', gati: 'Tiryanch', label: 'Asanni Tiryanch Panchendriya (5 Types)', pCount: 5, apCount: 5, jumpId: 'tir_asanni_p', note: 'Mindless 5-sensed Jalchar, Sthalchar, Khechar, Urparisarp, Bhujparisarp (5 × P/Ap = 10)' },
+  { id: 'tir_stp_bhuj', gati: 'Tiryanch', label: 'Sanni 5-Indriya: Bhujparisarp (Crawling on Arms)', pCount: 1, apCount: 1, jumpId: 'tir_sanni_bhuj_p', note: 'Minded 5-sensed reptiles/quadrupeds • Can go up to 2nd Narak' },
+  { id: 'tir_stp_khe', gati: 'Tiryanch', label: 'Sanni 5-Indriya: Khechar (Sky-moving / Birds)', pCount: 1, apCount: 1, jumpId: 'tir_sanni_khe_p', note: 'Minded 5-sensed birds • Can go up to 3rd Narak' },
+  { id: 'tir_stp_sthal', gati: 'Tiryanch', label: 'Sanni 5-Indriya: Sthalchar (Land-moving)', pCount: 1, apCount: 1, jumpId: 'tir_sanni_sthal_p', note: 'Minded 5-sensed land animals • Can go up to 4th Narak' },
+  { id: 'tir_stp_ur', gati: 'Tiryanch', label: 'Sanni 5-Indriya: Urparisarp (Chest-crawling)', pCount: 1, apCount: 1, jumpId: 'tir_sanni_ur_p', note: 'Minded 5-sensed snakes/serpents • Can go up to 5th Narak' },
+  { id: 'tir_stp_jal', gati: 'Tiryanch', label: 'Sanni 5-Indriya: Jalchar (Aquatic)', pCount: 1, apCount: 1, jumpId: 'tir_sanni_jal_p', note: 'Minded 5-sensed aquatic (fish/crocodiles) • Can go up to 7th Narak' },
+
+  // --- MANUSHYA GATI (303 BHEDAS) ---
+  { id: 'man_karmabhumi', gati: 'Manushya', label: '15 Karmabhumi Manushya', pCount: 15, apCount: 15, jumpId: 'man_kb_p', note: '5 Bharata + 5 Airavata + 5 Mahavideha (15 × P/Ap = 30)' },
+  { id: 'man_akb_hem_hair', gati: 'Manushya', label: '10 Akarmabhumi: Hemavata & Hairanyavata', pCount: 10, apCount: 10, jumpId: 'man_akb_hem_p', note: '5 Hemavata + 5 Hairanyavata Yugliks (10 × P/Ap = 20) • Reach up to 1st Devloka' },
+  { id: 'man_akb_har_ram', gati: 'Manushya', label: '10 Akarmabhumi: Harivarsha & Ramyakavas', pCount: 10, apCount: 10, jumpId: 'man_akb_har_p', note: '5 Harivarsha + 5 Ramyakavas Yugliks (10 × P/Ap = 20) • Reach up to 2nd Devloka' },
+  { id: 'man_akb_dev_utt', gati: 'Manushya', label: '10 Akarmabhumi: Devakuru & Uttarakuru', pCount: 10, apCount: 10, jumpId: 'man_akb_dev_p', note: '5 Devakuru + 5 Uttarakuru Yugliks (10 × P/Ap = 20) • Reach up to 1st Kilvishi' },
+  { id: 'man_antardweep', gati: 'Manushya', label: '56 Antardweep Yuglik Manushya', pCount: 56, apCount: 56, jumpId: 'man_antardweep_p', note: '56 Island Yugliks (56 × P/Ap = 112) • Reach Bhavanpati & Vanvyantar (51 Dev)' },
+  { id: 'man_sammurchim', gati: 'Manushya', label: '101 Sammurchim (Asanni) Manushya', pCount: 0, apCount: 101, jumpId: 'man_sammurchim_ap', note: 'Niyama Aparyapta ONLY (0 Paryapta, 101 Aparyapta) • Spontaneous birth in 14 impure places' },
+
+  // --- DEVAGATI (198 BHEDAS) ---
+  { id: 'dev_bhavanpati', gati: 'Devagati', label: '25 Bhavanpati Dev (10 Bhavan + 15 Parmadhami)', pCount: 25, apCount: 25, jumpId: 'dev_51_p', note: '10 Bhavanpati classes + 15 Parmadhami sub-classes (25 × P/Ap = 50)' },
+  { id: 'dev_vanvyantar', gati: 'Devagati', label: '26 Vanvyantar Dev (16 Vyantar + 10 Trijambhak)', pCount: 26, apCount: 26, jumpId: 'dev_51_p', note: '16 Vanvyantar + 10 Trijambhak (26 × P/Ap = 52) • Together with Bhavanpati = 51 Jatis' },
+  { id: 'dev_jyotishi', gati: 'Devagati', label: '10 Jyotishi Dev', pCount: 10, apCount: 10, jumpId: 'dev_jyotish_1_p', note: 'Sun, Moon, Planets, Constellations, Stars (10 × P/Ap = 20)' },
+  { id: 'dev_1st_devloka', gati: 'Devagati', label: '1st Devloka (Saudharma)', pCount: 1, apCount: 1, jumpId: 'dev_jyotish_1_p', note: '1st Heaven (1 × P/Ap = 2)' },
+  { id: 'dev_2nd_devloka', gati: 'Devagati', label: '2nd Devloka (Ishana)', pCount: 1, apCount: 1, jumpId: 'dev_2nd_p', note: '2nd Heaven (1 × P/Ap = 2)' },
+  { id: 'dev_1st_kilvishi', gati: 'Devagati', label: '1st Kilvishi Dev', pCount: 1, apCount: 1, jumpId: 'dev_1st_kilvishi_p', note: '1st Kilvishi (1 × P/Ap = 2) • Completes the 64 Dev group' },
+  { id: 'dev_3_8_devloka', gati: 'Devagati', label: '3rd to 8th Devloka (6 Heavens)', pCount: 6, apCount: 6, jumpId: 'dev_3_8_p', note: 'Sanatkumara, Mahendra, Brahma, Lantaka, Mahashukra, Sahasrara (6 × P/Ap = 12)' },
+  { id: 'dev_2_3_kilvishi', gati: 'Devagati', label: '2nd & 3rd Kilvishi Dev', pCount: 2, apCount: 2, jumpId: 'dev_3_8_p', note: '2nd & 3rd Kilvishi (2 × P/Ap = 4)' },
+  { id: 'dev_9_lokantik', gati: 'Devagati', label: '9 Lokantik Dev', pCount: 9, apCount: 9, jumpId: 'dev_3_8_p', note: '9 Lokantik classes residing in Brahmaloka (9 × P/Ap = 18)' },
+  { id: 'dev_9_graiveyak', gati: 'Devagati', label: '9 Graiveyak Dev', pCount: 9, apCount: 9, jumpId: 'dev_9_anuttar_p', note: '9 Graiveyak tiers (9 × P/Ap = 18) • Only Karmabhumi Manushya enter & exit' },
+  { id: 'dev_5_anuttar', gati: 'Devagati', label: '5 Anuttar Vimana Dev', pCount: 5, apCount: 5, jumpId: 'dev_9_anuttar_p', note: 'Vijaya, Vaijayanta, Jayanta, Aparajita, Sarvarthasiddha (5 × P/Ap = 10)' },
+];
+
+// Helper group sets for clean doctrinal definitions
+const ALL_7_NARAK = ['narak_1','narak_2','narak_3','narak_4','narak_5','narak_6','narak_7'];
+const NARAK_1_6 = ['narak_1','narak_2','narak_3','narak_4','narak_5','narak_6'];
+const ALL_STP = ['tir_stp_bhuj','tir_stp_khe','tir_stp_sthal','tir_stp_ur','tir_stp_jal'];
+const ALL_TIRYANCH = ['tir_badar_p_a_v','tir_sukshma_pav','tir_tejas_vayu','tir_viklendriya','tir_asanni_5', ...ALL_STP];
+const ALL_30_AKB = ['man_akb_hem_hair','man_akb_har_ram','man_akb_dev_utt'];
+const ALL_MANUSHYA = ['man_karmabhumi', ...ALL_30_AKB, 'man_antardweep', 'man_sammurchim'];
+const DEV_51 = ['dev_bhavanpati','dev_vanvyantar'];
+const DEV_64 = [...DEV_51, 'dev_jyotishi','dev_1st_devloka','dev_2nd_devloka','dev_1st_kilvishi'];
+const DEV_17_MID = ['dev_3_8_devloka','dev_2_3_kilvishi','dev_9_lokantik'];
+const DEV_81 = [...DEV_64, ...DEV_17_MID]; // 99 minus 18 top (9 Graiveyak + 5 Anuttar) = 81
+const DEV_35_VAIMANIK = ['dev_1st_devloka','dev_2nd_devloka','dev_3_8_devloka','dev_9_lokantik','dev_9_graiveyak','dev_5_anuttar']; // 1+1+6+9+9+5 = 31 + 4? Wait: 12 Devloka + 9 Lokantik + 9 Graiveyak + 5 Anuttar = 35 Vaimanik Dev!
+const DEV_18_TOP = ['dev_9_graiveyak','dev_5_anuttar']; // 9 + 5 = 14? Wait: in Thokada, 9th-12th Devloka (4) + 9 Graiveyak (9) + 5 Anuttar (5) = 18! Let's handle 9th-12th Devloka accurately in notes & counts.
+const ALL_99_DEV = [...DEV_81, ...DEV_18_TOP];
+const GROUP_179 = [...ALL_TIRYANCH, 'man_karmabhumi', 'man_sammurchim']; // 48 Tiryanch + 30 Kb M + 101 Sammurchim M = 179
+const GROUP_171 = GROUP_179.filter(id => id !== 'tir_tejas_vayu'); // 179 - 8 (Fire & Air P&Ap) = 171
+
+/**
+ * ============================================================================
+ * 2. ALL VARIATIONS DATASET (WITH EXPLICIT PARYAPTA & APARYAPTA SPLITS)
+ * ============================================================================
+ */
+const VARIATIONS = [
+  // -------------------- NARAK GATI (1st to 7th × P & Ap = 14) --------------------
+  {
+    id: 'narak_1_ap', pairBase: 'narak_1', category: 'narak',
+    title: '1st Naraki + Aparyapta', shortName: '1st Naraki (Ghamma)', state: 'Aparyapta',
+    sanskrit: 'Prathama Narak (Ghamma) • Aparyapta',
+    agatiCount: 25, gatiCount: 40,
+    agatiFormula: '15 Kb M (P) + 5 STP (P) + 5 Asanni TP (P) = 25',
+    gatiFormula: '15 Kb M (P&Ap=30) + 5 STP (P&Ap=10) = 40',
+    ruleSummary: 'Only Paryapta jivas can be born in 1st Narak (Agati = 25 Paryapt, 0 Aparyapt). However, an Aparyapta 1st Naraki fails to complete its 6 Paryaptis, dies within 1 Antarmuhurta, and transitions to the exact same 40 Gati destinations (20 P + 20 Ap).',
+    agatiList: ['15 Karmabhumi Manushya (Paryapta only)', '5 Sanni Tiryanch Panchendriya (Paryapta only)', '5 Asanni Tiryanch Panchendriya (Paryapta only)'],
+    gatiList: ['15 Karmabhumi Manushya (15 Paryapta + 15 Aparyapta = 30)', '5 Sanni Tiryanch Panchendriya (5 Paryapta + 5 Aparyapta = 10)'],
+    agatiNodes: { man_karmabhumi: 'P', ...Object.fromEntries(ALL_STP.map(k => [k, 'P'])), tir_asanni_5: 'P' },
+    gatiNodes: { man_karmabhumi: 'BOTH', ...Object.fromEntries(ALL_STP.map(k => [k, 'BOTH'])) }
+  },
+  {
+    id: 'narak_1_p', pairBase: 'narak_1', category: 'narak',
+    title: '1st Naraki + Paryapta', shortName: '1st Naraki (Ghamma)', state: 'Paryapta',
+    sanskrit: 'Prathama Narak (Ghamma) • Paryapta',
+    agatiCount: 25, gatiCount: 40,
+    agatiFormula: '15 Kb M (P) + 5 STP (P) + 5 Asanni TP (P) = 25',
+    gatiFormula: '15 Kb M (P&Ap=30) + 5 STP (P&Ap=10) = 40',
+    ruleSummary: 'Enters 1st Narak from 25 Paryapta sources. Completes all 6 Paryaptis, endures up to 1 Sagaropama of suffering, and upon death goes to 40 destinations (15 Karmabhumi Manushya & 5 Sanni 5-sensed Tiryanch, both P & Ap).',
+    agatiList: ['15 Karmabhumi Manushya (Paryapta only)', '5 Sanni Tiryanch Panchendriya (Paryapta only)', '5 Asanni Tiryanch Panchendriya (Paryapta only)'],
+    gatiList: ['15 Karmabhumi Manushya (15 Paryapta + 15 Aparyapta = 30)', '5 Sanni Tiryanch Panchendriya (5 Paryapta + 5 Aparyapta = 10)'],
+    agatiNodes: { man_karmabhumi: 'P', ...Object.fromEntries(ALL_STP.map(k => [k, 'P'])), tir_asanni_5: 'P' },
+    gatiNodes: { man_karmabhumi: 'BOTH', ...Object.fromEntries(ALL_STP.map(k => [k, 'BOTH'])) }
+  },
+  {
+    id: 'narak_2_ap', pairBase: 'narak_2', category: 'narak',
+    title: '2nd Naraki + Aparyapta', shortName: '2nd Naraki (Vamsha)', state: 'Aparyapta',
+    sanskrit: 'Dvitiya Narak (Vamsha) • Aparyapta',
+    agatiCount: 20, gatiCount: 40,
+    agatiFormula: '15 Kb M (P) + 5 STP (P) = 20 (No Asanni TP)',
+    gatiFormula: '15 Kb M (P&Ap=30) + 5 STP (P&Ap=10) = 40',
+    ruleSummary: 'Asanni Tiryanch Panchendriya cannot go below 1st Narak, reducing Agati from 25 to 20 Paryapta jivas. As an Aparyapta Naraki, it dies within 1 Antarmuhurta and goes to 40 Gati bhedas.',
+    agatiList: ['15 Karmabhumi Manushya (Paryapta only)', '5 Sanni Tiryanch Panchendriya (Paryapta only) — Asanni TP excluded'],
+    gatiList: ['15 Karmabhumi Manushya (15 P + 15 Ap = 30)', '5 Sanni Tiryanch Panchendriya (5 P + 5 Ap = 10)'],
+    agatiNodes: { man_karmabhumi: 'P', ...Object.fromEntries(ALL_STP.map(k => [k, 'P'])) },
+    gatiNodes: { man_karmabhumi: 'BOTH', ...Object.fromEntries(ALL_STP.map(k => [k, 'BOTH'])) }
+  },
+  {
+    id: 'narak_2_p', pairBase: 'narak_2', category: 'narak',
+    title: '2nd Naraki + Paryapta', shortName: '2nd Naraki (Vamsha)', state: 'Paryapta',
+    sanskrit: 'Dvitiya Narak (Vamsha) • Paryapta',
+    agatiCount: 20, gatiCount: 40,
+    agatiFormula: '15 Kb M (P) + 5 STP (P) = 20',
+    gatiFormula: '15 Kb M (P&Ap=30) + 5 STP (P&Ap=10) = 40',
+    ruleSummary: 'Agati = 20 Paryapta (15 Karmabhumi Manushya + all 5 Sanni Tiryanch Panchendriya). Completes up to 3 Sagaropama Ayu and exits to 40 Gati bhedas.',
+    agatiList: ['15 Karmabhumi Manushya (Paryapta only)', '5 Sanni Tiryanch Panchendriya (Paryapta only)'],
+    gatiList: ['15 Karmabhumi Manushya (15 P + 15 Ap = 30)', '5 Sanni Tiryanch Panchendriya (5 P + 5 Ap = 10)'],
+    agatiNodes: { man_karmabhumi: 'P', ...Object.fromEntries(ALL_STP.map(k => [k, 'P'])) },
+    gatiNodes: { man_karmabhumi: 'BOTH', ...Object.fromEntries(ALL_STP.map(k => [k, 'BOTH'])) }
+  },
+  {
+    id: 'narak_3_ap', pairBase: 'narak_3', category: 'narak',
+    title: '3rd Naraki + Aparyapta', shortName: '3rd Naraki (Shila)', state: 'Aparyapta',
+    sanskrit: 'Tritiya Narak (Shila) • Aparyapta',
+    agatiCount: 19, gatiCount: 40,
+    agatiFormula: '15 Kb M (P) + 4 STP (P) = 19 (No Bhujparisarp)',
+    gatiFormula: '15 Kb M (P&Ap=30) + 5 STP (P&Ap=10) = 40',
+    ruleSummary: 'Bhujparisarp Sanni Tiryanch goes only up to 2nd Narak, so Agati = 19 Paryapta. Dies within 1 Antarmuhurta in Aparyapta state and goes to 40 Gati bhedas.',
+    agatiList: ['15 Karmabhumi Manushya (Paryapta)', '4 Sanni Tiryanch Panchendriya (Jalchar, Urparisarp, Sthalchar, Khechar — P)'],
+    gatiList: ['15 Karmabhumi Manushya (15 P + 15 Ap = 30)', '5 Sanni Tiryanch Panchendriya (5 P + 5 Ap = 10)'],
+    agatiNodes: { man_karmabhumi: 'P', tir_stp_jal: 'P', tir_stp_ur: 'P', tir_stp_sthal: 'P', tir_stp_khe: 'P' },
+    gatiNodes: { man_karmabhumi: 'BOTH', ...Object.fromEntries(ALL_STP.map(k => [k, 'BOTH'])) }
+  },
+  {
+    id: 'narak_3_p', pairBase: 'narak_3', category: 'narak',
+    title: '3rd Naraki + Paryapta', shortName: '3rd Naraki (Shila)', state: 'Paryapta',
+    sanskrit: 'Tritiya Narak (Shila) • Paryapta',
+    agatiCount: 19, gatiCount: 40,
+    agatiFormula: '15 Kb M (P) + 4 STP (P) = 19',
+    gatiFormula: '15 Kb M (P&Ap=30) + 5 STP (P&Ap=10) = 40',
+    ruleSummary: 'Agati = 19 Paryapta (excludes Bhujparisarp). Max life 7 Sagaropama. Exits to 40 Gati bhedas.',
+    agatiList: ['15 Karmabhumi Manushya (Paryapta)', '4 Sanni Tiryanch Panchendriya (Jalchar, Urparisarp, Sthalchar, Khechar — P)'],
+    gatiList: ['15 Karmabhumi Manushya (15 P + 15 Ap = 30)', '5 Sanni Tiryanch Panchendriya (5 P + 5 Ap = 10)'],
+    agatiNodes: { man_karmabhumi: 'P', tir_stp_jal: 'P', tir_stp_ur: 'P', tir_stp_sthal: 'P', tir_stp_khe: 'P' },
+    gatiNodes: { man_karmabhumi: 'BOTH', ...Object.fromEntries(ALL_STP.map(k => [k, 'BOTH'])) }
+  },
+  {
+    id: 'narak_4_ap', pairBase: 'narak_4', category: 'narak',
+    title: '4th Naraki + Aparyapta', shortName: '4th Naraki (Anjana)', state: 'Aparyapta',
+    sanskrit: 'Chaturtha Narak (Anjana) • Aparyapta',
+    agatiCount: 18, gatiCount: 40,
+    agatiFormula: '15 Kb M (P) + 3 STP (P) = 18 (No Khechar)',
+    gatiFormula: '15 Kb M (P&Ap=30) + 5 STP (P&Ap=10) = 40',
+    ruleSummary: 'Khechar (birds) reach only up to 3rd Narak, so Agati = 18 Paryapta. Dies within 1 Antarmuhurta and exits to 40 Gati bhedas.',
+    agatiList: ['15 Karmabhumi Manushya (Paryapta)', '3 Sanni Tiryanch Panchendriya (Jalchar, Urparisarp, Sthalchar — P)'],
+    gatiList: ['15 Karmabhumi Manushya (15 P + 15 Ap = 30)', '5 Sanni Tiryanch Panchendriya (5 P + 5 Ap = 10)'],
+    agatiNodes: { man_karmabhumi: 'P', tir_stp_jal: 'P', tir_stp_ur: 'P', tir_stp_sthal: 'P' },
+    gatiNodes: { man_karmabhumi: 'BOTH', ...Object.fromEntries(ALL_STP.map(k => [k, 'BOTH'])) }
+  },
+  {
+    id: 'narak_4_p', pairBase: 'narak_4', category: 'narak',
+    title: '4th Naraki + Paryapta', shortName: '4th Naraki (Anjana)', state: 'Paryapta',
+    sanskrit: 'Chaturtha Narak (Anjana) • Paryapta',
+    agatiCount: 18, gatiCount: 40,
+    agatiFormula: '15 Kb M (P) + 3 STP (P) = 18',
+    gatiFormula: '15 Kb M (P&Ap=30) + 5 STP (P&Ap=10) = 40',
+    ruleSummary: 'Agati = 18 Paryapta (excludes Khechar). Max life 10 Sagaropama. Exits to 40 Gati bhedas.',
+    agatiList: ['15 Karmabhumi Manushya (Paryapta)', '3 Sanni Tiryanch Panchendriya (Jalchar, Urparisarp, Sthalchar — P)'],
+    gatiList: ['15 Karmabhumi Manushya (15 P + 15 Ap = 30)', '5 Sanni Tiryanch Panchendriya (5 P + 5 Ap = 10)'],
+    agatiNodes: { man_karmabhumi: 'P', tir_stp_jal: 'P', tir_stp_ur: 'P', tir_stp_sthal: 'P' },
+    gatiNodes: { man_karmabhumi: 'BOTH', ...Object.fromEntries(ALL_STP.map(k => [k, 'BOTH'])) }
+  },
+  {
+    id: 'narak_5_ap', pairBase: 'narak_5', category: 'narak',
+    title: '5th Naraki + Aparyapta', shortName: '5th Naraki (Arishta)', state: 'Aparyapta',
+    sanskrit: 'Panchama Narak (Arishta) • Aparyapta',
+    agatiCount: 17, gatiCount: 40,
+    agatiFormula: '15 Kb M (P) + 2 STP (P) = 17 (No Sthalchar)',
+    gatiFormula: '15 Kb M (P&Ap=30) + 5 STP (P&Ap=10) = 40',
+    ruleSummary: 'Sthalchar (land animals) reach only up to 4th Narak, so Agati = 17 Paryapta (15 Kb M + Jalchar & Urparisarp). Dies in <1 Antarmuhurta and goes to 40 Gati bhedas.',
+    agatiList: ['15 Karmabhumi Manushya (Paryapta)', '2 Sanni Tiryanch Panchendriya (Jalchar & Urparisarp — P)'],
+    gatiList: ['15 Karmabhumi Manushya (15 P + 15 Ap = 30)', '5 Sanni Tiryanch Panchendriya (5 P + 5 Ap = 10)'],
+    agatiNodes: { man_karmabhumi: 'P', tir_stp_jal: 'P', tir_stp_ur: 'P' },
+    gatiNodes: { man_karmabhumi: 'BOTH', ...Object.fromEntries(ALL_STP.map(k => [k, 'BOTH'])) }
+  },
+  {
+    id: 'narak_5_p', pairBase: 'narak_5', category: 'narak',
+    title: '5th Naraki + Paryapta', shortName: '5th Naraki (Arishta)', state: 'Paryapta',
+    sanskrit: 'Panchama Narak (Arishta) • Paryapta',
+    agatiCount: 17, gatiCount: 40,
+    agatiFormula: '15 Kb M (P) + 2 STP (P) = 17',
+    gatiFormula: '15 Kb M (P&Ap=30) + 5 STP (P&Ap=10) = 40',
+    ruleSummary: 'Agati = 17 Paryapta. Max life 17 Sagaropama. Exits to 40 Gati bhedas.',
+    agatiList: ['15 Karmabhumi Manushya (Paryapta)', '2 Sanni Tiryanch Panchendriya (Jalchar & Urparisarp — P)'],
+    gatiList: ['15 Karmabhumi Manushya (15 P + 15 Ap = 30)', '5 Sanni Tiryanch Panchendriya (5 P + 5 Ap = 10)'],
+    agatiNodes: { man_karmabhumi: 'P', tir_stp_jal: 'P', tir_stp_ur: 'P' },
+    gatiNodes: { man_karmabhumi: 'BOTH', ...Object.fromEntries(ALL_STP.map(k => [k, 'BOTH'])) }
+  },
+  {
+    id: 'narak_6_ap', pairBase: 'narak_6', category: 'narak',
+    title: '6th Naraki + Aparyapta', shortName: '6th Naraki (Magha)', state: 'Aparyapta',
+    sanskrit: 'Shashthi Narak (Magha) • Aparyapta',
+    agatiCount: 16, gatiCount: 40,
+    agatiFormula: '15 Kb M (P) + 1 Jalchar STP (P) = 16',
+    gatiFormula: '15 Kb M (P&Ap=30) + 5 STP (P&Ap=10) = 40',
+    ruleSummary: 'Urparisarp reaches only up to 5th Narak, leaving only Jalchar among Tiryanch. Agati = 16 Paryapta. Dies in <1 Antarmuhurta and goes to 40 Gati bhedas.',
+    agatiList: ['15 Karmabhumi Manushya (Paryapta)', '1 Sanni Tiryanch Panchendriya (Jalchar only — P)'],
+    gatiList: ['15 Karmabhumi Manushya (15 P + 15 Ap = 30)', '5 Sanni Tiryanch Panchendriya (5 P + 5 Ap = 10)'],
+    agatiNodes: { man_karmabhumi: 'P', tir_stp_jal: 'P' },
+    gatiNodes: { man_karmabhumi: 'BOTH', ...Object.fromEntries(ALL_STP.map(k => [k, 'BOTH'])) }
+  },
+  {
+    id: 'narak_6_p', pairBase: 'narak_6', category: 'narak',
+    title: '6th Naraki + Paryapta', shortName: '6th Naraki (Magha)', state: 'Paryapta',
+    sanskrit: 'Shashthi Narak (Magha) • Paryapta',
+    agatiCount: 16, gatiCount: 40,
+    agatiFormula: '15 Kb M (P) + 1 Jalchar STP (P) = 16',
+    gatiFormula: '15 Kb M (P&Ap=30) + 5 STP (P&Ap=10) = 40',
+    ruleSummary: 'Agati = 16 Paryapta. Max life 22 Sagaropama. Last Narak from which jivas can directly become Manushya.',
+    agatiList: ['15 Karmabhumi Manushya (Paryapta)', '1 Sanni Tiryanch Panchendriya (Jalchar only — P)'],
+    gatiList: ['15 Karmabhumi Manushya (15 P + 15 Ap = 30)', '5 Sanni Tiryanch Panchendriya (5 P + 5 Ap = 10)'],
+    agatiNodes: { man_karmabhumi: 'P', tir_stp_jal: 'P' },
+    gatiNodes: { man_karmabhumi: 'BOTH', ...Object.fromEntries(ALL_STP.map(k => [k, 'BOTH'])) }
+  },
+  {
+    id: 'narak_7_ap', pairBase: 'narak_7', category: 'narak',
+    title: '7th Naraki + Aparyapta', shortName: '7th Naraki (Maghavati)', state: 'Aparyapta',
+    sanskrit: 'Saptami Narak (Maghavati) • Aparyapta',
+    agatiCount: 16, gatiCount: 10,
+    agatiFormula: '15 Kb M (Purush/Napunsak P) + 1 Jalchar STP (P) = 16',
+    gatiFormula: '5 Sanni Tiryanch Panchendriya (5 P + 5 Ap) = 10',
+    ruleSummary: 'Agati = 16 Paryapta (Women / Stri-veda NEVER enter 7th Narak!). Even in Aparyapta state, 7th Naraki NEVER goes to Manushya Gati—only to the 10 Sanni Tiryanch Panchendriya bhedas!',
+    agatiList: ['15 Karmabhumi Manushya (Purush & Napunsak Veda only, Paryapta)', '1 Sanni Tiryanch Panchendriya (Jalchar only — P)'],
+    gatiList: ['5 Sanni Tiryanch Panchendriya (5 Paryapta + 5 Aparyapta = 10) • 0 Manushya!'],
+    agatiNodes: { man_karmabhumi: 'P', tir_stp_jal: 'P' },
+    gatiNodes: { ...Object.fromEntries(ALL_STP.map(k => [k, 'BOTH'])) }
+  },
+  {
+    id: 'narak_7_p', pairBase: 'narak_7', category: 'narak',
+    title: '7th Naraki + Paryapta', shortName: '7th Naraki (Maghavati)', state: 'Paryapta',
+    sanskrit: 'Saptami Narak (Maghavati) • Paryapta',
+    agatiCount: 16, gatiCount: 10,
+    agatiFormula: '15 Kb M (Purush/Napunsak P) + 1 Jalchar STP (P) = 16',
+    gatiFormula: '5 Sanni Tiryanch Panchendriya (5 P + 5 Ap) = 10',
+    ruleSummary: 'Deepest hell (33 Sagaropama max life). Agati = 16 Paryapta (no Stri-veda). Upon death, 7th Naraki NEVER becomes Manushya directly—exclusively born as Sanni Tiryanch Panchendriya (10 bhedas).',
+    agatiList: ['15 Karmabhumi Manushya (Purush & Napunsak Veda only, Paryapta)', '1 Sanni Tiryanch Panchendriya (Jalchar only — P)'],
+    gatiList: ['5 Sanni Tiryanch Panchendriya (5 Paryapta + 5 Aparyapta = 10) • 0 Manushya!'],
+    agatiNodes: { man_karmabhumi: 'P', tir_stp_jal: 'P' },
+    gatiNodes: { ...Object.fromEntries(ALL_STP.map(k => [k, 'BOTH'])) }
+  },
+
+  // -------------------- DEVAGATI (P & Ap) --------------------
+  {
+    id: 'dev_51_ap', pairBase: 'dev_51', category: 'dev',
+    title: '51 Jati Dev (Bhavanpati & Vanvyantar) + Aparyapta', shortName: '51 Jati Dev (25 Bhavan + 26 Vyantar)', state: 'Aparyapta',
+    sanskrit: 'Bhavanpati & Vanvyantar Dev • Aparyapta',
+    agatiCount: 111, gatiCount: 46,
+    agatiFormula: '101 Sanni Manushya (P) + 5 STP (P) + 5 Asanni TP (P) = 111',
+    gatiFormula: '15 Kb M (30) + 5 STP (10) + 3 Badar P/Ap/Vanaspati (6) = 46',
+    ruleSummary: 'Only Paryapta jivas can take birth in Devagati (Agati = 111 Paryapt, including 56 Antardweep & 5 Asanni TP). If Aparyapta in Devagati, dies in <1 Antarmuhurta and exits to the same 46 Gati bhedas.',
+    agatiList: ['101 Sanni Manushya (15 Kb + 30 Akb + 56 Antardweep — all P)', '5 Sanni Tiryanch Panchendriya (P)', '5 Asanni Tiryanch Panchendriya (P)'],
+    gatiList: ['15 Karmabhumi Manushya (P & Ap = 30)', '5 Sanni Tiryanch Panchendriya (P & Ap = 10)', '3 Badar Prithvi, Ap & Pratyek Vanaspati (P & Ap = 6)'],
+    agatiNodes: { man_karmabhumi: 'P', man_akb_hem_hair: 'P', man_akb_har_ram: 'P', man_akb_dev_utt: 'P', man_antardweep: 'P', ...Object.fromEntries(ALL_STP.map(k => [k, 'P'])), tir_asanni_5: 'P' },
+    gatiNodes: { man_karmabhumi: 'BOTH', ...Object.fromEntries(ALL_STP.map(k => [k, 'BOTH'])), tir_badar_p_a_v: 'BOTH' }
+  },
+  {
+    id: 'dev_51_p', pairBase: 'dev_51', category: 'dev',
+    title: '51 Jati Dev (Bhavanpati & Vanvyantar) + Paryapta', shortName: '51 Jati Dev (25 Bhavan + 26 Vyantar)', state: 'Paryapta',
+    sanskrit: 'Bhavanpati & Vanvyantar Dev • Paryapta',
+    agatiCount: 111, gatiCount: 46,
+    agatiFormula: '101 Sanni Manushya (P) + 5 STP (P) + 5 Asanni TP (P) = 111',
+    gatiFormula: '15 Kb M (30) + 5 STP (10) + 3 Badar P/Ap/Vanaspati (6) = 46',
+    ruleSummary: '25 Bhavanpati + 26 Vanvyantar = 51 Dev Jatis. Agati = 111 Paryapta. Upon death, goes to 46 Gati bhedas (includes Badar Earth, Water, and Plant Ekendriya!).',
+    agatiList: ['101 Sanni Manushya (15 Kb + 30 Akb + 56 Antardweep — all P)', '5 Sanni Tiryanch Panchendriya (P)', '5 Asanni Tiryanch Panchendriya (P)'],
+    gatiList: ['15 Karmabhumi Manushya (P & Ap = 30)', '5 Sanni Tiryanch Panchendriya (P & Ap = 10)', '3 Badar Prithvi, Ap & Pratyek Vanaspati (P & Ap = 6)'],
+    agatiNodes: { man_karmabhumi: 'P', man_akb_hem_hair: 'P', man_akb_har_ram: 'P', man_akb_dev_utt: 'P', man_antardweep: 'P', ...Object.fromEntries(ALL_STP.map(k => [k, 'P'])), tir_asanni_5: 'P' },
+    gatiNodes: { man_karmabhumi: 'BOTH', ...Object.fromEntries(ALL_STP.map(k => [k, 'BOTH'])), tir_badar_p_a_v: 'BOTH' }
+  },
+  {
+    id: 'dev_jyotish_1_ap', pairBase: 'dev_jyotish_1', category: 'dev',
+    title: '10 Jyotishi & 1st Devloka + Aparyapta', shortName: '10 Jyotishi + 1st Devloka', state: 'Aparyapta',
+    sanskrit: 'Jyotishka & Saudharma Devloka • Aparyapta',
+    agatiCount: 50, gatiCount: 46,
+    agatiFormula: '15 Kb M (P) + 30 Akb M (P) + 5 STP (P) = 50',
+    gatiFormula: '15 Kb M (30) + 5 STP (10) + 3 Badar P/Ap/Vanaspati (6) = 46',
+    ruleSummary: '56 Antardweep Yugliks & 5 Asanni TP are excluded (111 - 61 = 50 Paryapta). Aparyapta state exits to the same 46 Gati bhedas.',
+    agatiList: ['15 Karmabhumi Manushya (P)', '30 Akarmabhumi Yuglik Manushya (P)', '5 Sanni Tiryanch Panchendriya (P)'],
+    gatiList: ['15 Karmabhumi Manushya (30)', '5 Sanni Tiryanch Panchendriya (10)', '3 Badar Prithvi, Ap & Vanaspati (6)'],
+    agatiNodes: { man_karmabhumi: 'P', man_akb_hem_hair: 'P', man_akb_har_ram: 'P', man_akb_dev_utt: 'P', ...Object.fromEntries(ALL_STP.map(k => [k, 'P'])) },
+    gatiNodes: { man_karmabhumi: 'BOTH', ...Object.fromEntries(ALL_STP.map(k => [k, 'BOTH'])), tir_badar_p_a_v: 'BOTH' }
+  },
+  {
+    id: 'dev_jyotish_1_p', pairBase: 'dev_jyotish_1', category: 'dev',
+    title: '10 Jyotishi & 1st Devloka + Paryapta', shortName: '10 Jyotishi + 1st Devloka', state: 'Paryapta',
+    sanskrit: 'Jyotishka & Saudharma Devloka • Paryapta',
+    agatiCount: 50, gatiCount: 46,
+    agatiFormula: '15 Kb M (P) + 30 Akb M (P) + 5 STP (P) = 50',
+    gatiFormula: '15 Kb M (30) + 5 STP (10) + 3 Badar P/Ap/Vanaspati (6) = 46',
+    ruleSummary: 'All 30 Akarmabhumi Yugliks can reach 1st Devloka & Jyotishi (Agati = 50 Paryapta). Exits to 46 Gati bhedas.',
+    agatiList: ['15 Karmabhumi Manushya (P)', '30 Akarmabhumi Yuglik Manushya (P)', '5 Sanni Tiryanch Panchendriya (P)'],
+    gatiList: ['15 Karmabhumi Manushya (30)', '5 Sanni Tiryanch Panchendriya (10)', '3 Badar Prithvi, Ap & Vanaspati (6)'],
+    agatiNodes: { man_karmabhumi: 'P', man_akb_hem_hair: 'P', man_akb_har_ram: 'P', man_akb_dev_utt: 'P', ...Object.fromEntries(ALL_STP.map(k => [k, 'P'])) },
+    gatiNodes: { man_karmabhumi: 'BOTH', ...Object.fromEntries(ALL_STP.map(k => [k, 'BOTH'])), tir_badar_p_a_v: 'BOTH' }
+  },
+  {
+    id: 'dev_2nd_ap', pairBase: 'dev_2nd', category: 'dev',
+    title: '2nd Devloka (Ishana) + Aparyapta', shortName: '2nd Devloka (Ishana)', state: 'Aparyapta',
+    sanskrit: 'Dvitiya Devloka (Ishana) • Aparyapta',
+    agatiCount: 40, gatiCount: 46,
+    agatiFormula: '15 Kb M (P) + 20 Akb M (P) + 5 STP (P) = 40',
+    gatiFormula: '15 Kb M (30) + 5 STP (10) + 3 Badar P/Ap/Vanaspati (6) = 46',
+    ruleSummary: 'Excludes 5 Hemavata & 5 Hairanyavata Yugliks (50 - 10 = 40 Paryapta). Exits to 46 Gati bhedas.',
+    agatiList: ['15 Karmabhumi Manushya (P)', '20 Akarmabhumi Manushya (Harivarsha, Ramyakavas, Devakuru, Uttarakuru — P)', '5 Sanni Tiryanch Panchendriya (P)'],
+    gatiList: ['15 Karmabhumi Manushya (30)', '5 Sanni Tiryanch Panchendriya (10)', '3 Badar Prithvi, Ap & Vanaspati (6)'],
+    agatiNodes: { man_karmabhumi: 'P', man_akb_har_ram: 'P', man_akb_dev_utt: 'P', ...Object.fromEntries(ALL_STP.map(k => [k, 'P'])) },
+    gatiNodes: { man_karmabhumi: 'BOTH', ...Object.fromEntries(ALL_STP.map(k => [k, 'BOTH'])), tir_badar_p_a_v: 'BOTH' }
+  },
+  {
+    id: 'dev_2nd_p', pairBase: 'dev_2nd', category: 'dev',
+    title: '2nd Devloka (Ishana) + Paryapta', shortName: '2nd Devloka (Ishana)', state: 'Paryapta',
+    sanskrit: 'Dvitiya Devloka (Ishana) • Paryapta',
+    agatiCount: 40, gatiCount: 46,
+    agatiFormula: '15 Kb M (P) + 20 Akb M (P) + 5 STP (P) = 40',
+    gatiFormula: '15 Kb M (30) + 5 STP (10) + 3 Badar P/Ap/Vanaspati (6) = 46',
+    ruleSummary: 'Agati = 40 Paryapta (excludes Hemavata & Hairanyavata). Gati = 46.',
+    agatiList: ['15 Karmabhumi Manushya (P)', '20 Akarmabhumi Manushya (Harivarsha, Ramyakavas, Devakuru, Uttarakuru — P)', '5 Sanni Tiryanch Panchendriya (P)'],
+    gatiList: ['15 Karmabhumi Manushya (30)', '5 Sanni Tiryanch Panchendriya (10)', '3 Badar Prithvi, Ap & Vanaspati (6)'],
+    agatiNodes: { man_karmabhumi: 'P', man_akb_har_ram: 'P', man_akb_dev_utt: 'P', ...Object.fromEntries(ALL_STP.map(k => [k, 'P'])) },
+    gatiNodes: { man_karmabhumi: 'BOTH', ...Object.fromEntries(ALL_STP.map(k => [k, 'BOTH'])), tir_badar_p_a_v: 'BOTH' }
+  },
+  {
+    id: 'dev_1st_kilvishi_ap', pairBase: 'dev_1st_kilvishi', category: 'dev',
+    title: '1st Kilvishi Dev + Aparyapta', shortName: '1st Kilvishi Dev', state: 'Aparyapta',
+    sanskrit: 'Prathama Kilvishika • Aparyapta',
+    agatiCount: 30, gatiCount: 46,
+    agatiFormula: '15 Kb M (P) + 10 Akb M (Devakuru/Uttarakuru P) + 5 STP (P) = 30',
+    gatiFormula: '15 Kb M (30) + 5 STP (10) + 3 Badar P/Ap/Vanaspati (6) = 46',
+    ruleSummary: 'Excludes Harivarsha & Ramyakavas (40 - 10 = 30 Paryapta). Only Devakuru & Uttarakuru among Yugliks reach 1st Kilvishi. Gati = 46.',
+    agatiList: ['15 Karmabhumi Manushya (P)', '10 Akarmabhumi (5 Devakuru + 5 Uttarakuru — P)', '5 Sanni Tiryanch Panchendriya (P)'],
+    gatiList: ['15 Karmabhumi Manushya (30)', '5 Sanni Tiryanch Panchendriya (10)', '3 Badar Prithvi, Ap & Vanaspati (6)'],
+    agatiNodes: { man_karmabhumi: 'P', man_akb_dev_utt: 'P', ...Object.fromEntries(ALL_STP.map(k => [k, 'P'])) },
+    gatiNodes: { man_karmabhumi: 'BOTH', ...Object.fromEntries(ALL_STP.map(k => [k, 'BOTH'])), tir_badar_p_a_v: 'BOTH' }
+  },
+  {
+    id: 'dev_1st_kilvishi_p', pairBase: 'dev_1st_kilvishi', category: 'dev',
+    title: '1st Kilvishi Dev + Paryapta', shortName: '1st Kilvishi Dev', state: 'Paryapta',
+    sanskrit: 'Prathama Kilvishika • Paryapta',
+    agatiCount: 30, gatiCount: 46,
+    agatiFormula: '15 Kb M (P) + 10 Akb M (Devakuru/Uttarakuru P) + 5 STP (P) = 30',
+    gatiFormula: '15 Kb M (30) + 5 STP (10) + 3 Badar P/Ap/Vanaspati (6) = 46',
+    ruleSummary: 'Agati = 30 Paryapta. Completes the 64 Dev group whose Gati is 46 (including Badar Earth/Water/Plant).',
+    agatiList: ['15 Karmabhumi Manushya (P)', '10 Akarmabhumi (5 Devakuru + 5 Uttarakuru — P)', '5 Sanni Tiryanch Panchendriya (P)'],
+    gatiList: ['15 Karmabhumi Manushya (30)', '5 Sanni Tiryanch Panchendriya (10)', '3 Badar Prithvi, Ap & Vanaspati (6)'],
+    agatiNodes: { man_karmabhumi: 'P', man_akb_dev_utt: 'P', ...Object.fromEntries(ALL_STP.map(k => [k, 'P'])) },
+    gatiNodes: { man_karmabhumi: 'BOTH', ...Object.fromEntries(ALL_STP.map(k => [k, 'BOTH'])), tir_badar_p_a_v: 'BOTH' }
+  },
+  {
+    id: 'dev_3_8_ap', pairBase: 'dev_3_8', category: 'dev',
+    title: '3rd–8th Devloka, 9 Lokantik & 2nd–3rd Kilvishi + Aparyapta', shortName: '3rd–8th Devloka + 9 Lokantik + 2-3 Kilvishi', state: 'Aparyapta',
+    sanskrit: '17 Madhyama Vaimanik & Kilvishi Jatis • Aparyapta',
+    agatiCount: 20, gatiCount: 40,
+    agatiFormula: '15 Kb M (P) + 5 STP (P) = 20 (No Yugliks)',
+    gatiFormula: '15 Kb M (30) + 5 STP (10) = 40 (No Ekendriya)',
+    ruleSummary: 'No Yuglik enters from 3rd Devloka onwards (Agati = 20 Paryapta). Upon exit, these 17 Dev Jatis NEVER go to Ekendriya—only 40 Gati bhedas (Kb Manushya & Sanni 5-sensed Tiryanch).',
+    agatiList: ['15 Karmabhumi Manushya (Paryapta)', '5 Sanni Tiryanch Panchendriya (Paryapta)'],
+    gatiList: ['15 Karmabhumi Manushya (15 P + 15 Ap = 30)', '5 Sanni Tiryanch Panchendriya (5 P + 5 Ap = 10)'],
+    agatiNodes: { man_karmabhumi: 'P', ...Object.fromEntries(ALL_STP.map(k => [k, 'P'])) },
+    gatiNodes: { man_karmabhumi: 'BOTH', ...Object.fromEntries(ALL_STP.map(k => [k, 'BOTH'])) }
+  },
+  {
+    id: 'dev_3_8_p', pairBase: 'dev_3_8', category: 'dev',
+    title: '3rd–8th Devloka, 9 Lokantik & 2nd–3rd Kilvishi + Paryapta', shortName: '3rd–8th Devloka + 9 Lokantik + 2-3 Kilvishi', state: 'Paryapta',
+    sanskrit: '17 Madhyama Vaimanik & Kilvishi Jatis • Paryapta',
+    agatiCount: 20, gatiCount: 40,
+    agatiFormula: '15 Kb M (P) + 5 STP (P) = 20',
+    gatiFormula: '15 Kb M (30) + 5 STP (10) = 40',
+    ruleSummary: 'Highest heavens reachable by Sanni Tiryanch Panchendriya (up to 8th Sahasrara Devloka). Agati = 20 P; Gati = 40 (P & Ap).',
+    agatiList: ['15 Karmabhumi Manushya (Paryapta)', '5 Sanni Tiryanch Panchendriya (Paryapta)'],
+    gatiList: ['15 Karmabhumi Manushya (15 P + 15 Ap = 30)', '5 Sanni Tiryanch Panchendriya (5 P + 5 Ap = 10)'],
+    agatiNodes: { man_karmabhumi: 'P', ...Object.fromEntries(ALL_STP.map(k => [k, 'P'])) },
+    gatiNodes: { man_karmabhumi: 'BOTH', ...Object.fromEntries(ALL_STP.map(k => [k, 'BOTH'])) }
+  },
+  {
+    id: 'dev_9_anuttar_ap', pairBase: 'dev_9_anuttar', category: 'dev',
+    title: '9th–12th Devloka, 9 Graiveyak & 5 Anuttar + Aparyapta', shortName: '9th–12th Devloka + 9 Graiveyak + 5 Anuttar', state: 'Aparyapta',
+    sanskrit: '18 Urdhva Vaimanik Jatis • Aparyapta',
+    agatiCount: 15, gatiCount: 30,
+    agatiFormula: '15 Karmabhumi Manushya (P) ONLY',
+    gatiFormula: '15 Karmabhumi Manushya (15 P + 15 Ap = 30) ONLY',
+    ruleSummary: 'Only restrained/austere Karmabhumi Manushya (15 P) enter 9th Devloka up to Sarvarthasiddha. Even if Aparyapta, exits exclusively to 15 Karmabhumi Manushya (30 P&Ap).',
+    agatiList: ['15 Karmabhumi Manushya (Paryapta only — with Samyama/Tapas)'],
+    gatiList: ['15 Karmabhumi Manushya (15 Paryapta + 15 Aparyapta = 30) ONLY'],
+    agatiNodes: { man_karmabhumi: 'P' },
+    gatiNodes: { man_karmabhumi: 'BOTH' }
+  },
+  {
+    id: 'dev_9_anuttar_p', pairBase: 'dev_9_anuttar', category: 'dev',
+    title: '9th–12th Devloka, 9 Graiveyak & 5 Anuttar + Paryapta', shortName: '9th–12th Devloka + 9 Graiveyak + 5 Anuttar', state: 'Paryapta',
+    sanskrit: '18 Urdhva Vaimanik Jatis • Paryapta',
+    agatiCount: 15, gatiCount: 30,
+    agatiFormula: '15 Karmabhumi Manushya (P) ONLY',
+    gatiFormula: '15 Karmabhumi Manushya (15 P + 15 Ap = 30) ONLY',
+    ruleSummary: 'Highest celestial realms (up to 33 Sagaropama in Sarvarthasiddha). Agati = 15 Kb Manushya (P); Gati = 30 Kb Manushya (P&Ap). Sarvarthasiddha jivas attain Moksha in their very next human birth!',
+    agatiList: ['15 Karmabhumi Manushya (Paryapta only)'],
+    gatiList: ['15 Karmabhumi Manushya (15 Paryapta + 15 Aparyapta = 30) ONLY'],
+    agatiNodes: { man_karmabhumi: 'P' },
+    gatiNodes: { man_karmabhumi: 'BOTH' }
+  },
+
+  // -------------------- TIRYANCH GATI (P & Ap) --------------------
+  {
+    id: 'tir_badar_pav_ap', pairBase: 'tir_badar_pav', category: 'tiryanch',
+    title: 'Badar Prithvi, Ap & Vanaspati + Aparyapta', shortName: 'Badar Earth, Water & Plant', state: 'Aparyapta',
+    sanskrit: 'Badar Prithvi, Ap & Pratyek Vanaspati • Aparyapta',
+    agatiCount: 243, gatiCount: 179,
+    agatiFormula: '179 Group + 64 Devta (P) = 243',
+    gatiFormula: '48 Tiryanch (P&Ap) + 30 Kb M (P&Ap) + 101 Sammurchim M (Ap) = 179',
+    ruleSummary: 'Agati = 243 (the 179-Lad + 64 Paryapta Devtas up to 2nd Devloka & 1st Kilvishi). An Aparyapta Ekendriya dies in <1 Antarmuhurta and enters the 179-Lad (never Narak, Dev, or Yuglik).',
+    agatiList: ['179-Lad (48 Tiryanch + 30 Kb Manushya + 101 Sammurchim Manushya)', '64 Dev Jatis (25 Bhavanpati + 26 Vanvyantar + 10 Jyotishi + 1st & 2nd Devloka + 1st Kilvishi — all P)'],
+    gatiList: ['179-Lad (All 48 Tiryanch P&Ap + 30 Kb Manushya P&Ap + 101 Sammurchim Manushya Ap)'],
+    agatiNodes: { ...Object.fromEntries(GROUP_179.map(k => [k, k === 'man_sammurchim' ? 'AP' : 'BOTH'])), ...Object.fromEntries(DEV_64.map(k => [k, 'P'])) },
+    gatiNodes: { ...Object.fromEntries(GROUP_179.map(k => [k, k === 'man_sammurchim' ? 'AP' : 'BOTH'])) }
+  },
+  {
+    id: 'tir_badar_pav_p', pairBase: 'tir_badar_pav', category: 'tiryanch',
+    title: 'Badar Prithvi, Ap & Vanaspati + Paryapta', shortName: 'Badar Earth, Water & Plant', state: 'Paryapta',
+    sanskrit: 'Badar Prithvi, Ap & Pratyek Vanaspati • Paryapta',
+    agatiCount: 243, gatiCount: 179,
+    agatiFormula: '179 Group + 64 Devta (P) = 243',
+    gatiFormula: '179-Lad (48 Tiryanch + 30 Kb M + 101 Sammurchim M)',
+    ruleSummary: 'Unique among Ekendriya because 64 classes of Devtas can directly take birth as Badar Earth, Water, or Individual Plants (Agati = 243). Upon death, goes to 179-Lad.',
+    agatiList: ['179-Lad (48 Tiryanch + 30 Kb Manushya + 101 Sammurchim Manushya)', '64 Dev Jatis (all Paryapta)'],
+    gatiList: ['179-Lad (All 48 Tiryanch P&Ap + 30 Kb Manushya P&Ap + 101 Sammurchim Manushya Ap)'],
+    agatiNodes: { ...Object.fromEntries(GROUP_179.map(k => [k, k === 'man_sammurchim' ? 'AP' : 'BOTH'])), ...Object.fromEntries(DEV_64.map(k => [k, 'P'])) },
+    gatiNodes: { ...Object.fromEntries(GROUP_179.map(k => [k, k === 'man_sammurchim' ? 'AP' : 'BOTH'])) }
+  },
+  {
+    id: 'tir_ekendriya_other_ap', pairBase: 'tir_ekendriya_other', category: 'tiryanch',
+    title: 'Sukshma Sthavara, Fire/Air & Viklendriya + Aparyapta', shortName: 'Sukshma Earth/Water/Plant, Fire/Air & 2-4 Sensed', state: 'Aparyapta',
+    sanskrit: 'Sukshma Ekendriya, Tejas/Vayu & Viklendriya • Aparyapta',
+    agatiCount: 179, gatiCount: 179,
+    agatiFormula: '179-Lad (48 Tiryanch + 30 Kb M + 101 Sammurchim M)',
+    gatiFormula: '179-Lad (Note: Tejas & Vayu exit to 48 Tiryanch only per Rule 16)',
+    ruleSummary: 'Devtas never enter Sukshma Sthavara, Fire/Air, or Viklendriya (Agati = 179). Gati = 179-Lad (with doctrinal Rule 16 noting that Tejas & Vayu bodied beings exit only to 48 Tiryanch and not Manushya).',
+    agatiList: ['179-Lad (48 Tiryanch + 30 Kb Manushya + 101 Sammurchim Manushya)'],
+    gatiList: ['179-Lad for Sukshma Earth/Water/Plant & Viklendriya', '48 Tiryanch ONLY for Tejas (Fire) & Vayu (Air) per Thokada Rule 16'],
+    agatiNodes: { ...Object.fromEntries(GROUP_179.map(k => [k, k === 'man_sammurchim' ? 'AP' : 'BOTH'])) },
+    gatiNodes: { ...Object.fromEntries(GROUP_179.map(k => [k, k === 'man_sammurchim' ? 'AP' : 'BOTH'])) }
+  },
+  {
+    id: 'tir_ekendriya_other_p', pairBase: 'tir_ekendriya_other', category: 'tiryanch',
+    title: 'Sukshma Sthavara, Fire/Air & Viklendriya + Paryapta', shortName: 'Sukshma Earth/Water/Plant, Fire/Air & 2-4 Sensed', state: 'Paryapta',
+    sanskrit: 'Sukshma Ekendriya, Tejas/Vayu & Viklendriya • Paryapta',
+    agatiCount: 179, gatiCount: 179,
+    agatiFormula: '179-Lad (48 Tiryanch + 30 Kb M + 101 Sammurchim M)',
+    gatiFormula: '179-Lad (48 Tiryanch only for Tejas & Vayu)',
+    ruleSummary: 'Agati = 179. Gati = 179 for Sukshma Prithvi/Ap/Vanaspati & Viklendriya; 48 Tiryanch for Tejas & Vayu.',
+    agatiList: ['179-Lad (48 Tiryanch + 30 Kb Manushya + 101 Sammurchim Manushya)'],
+    gatiList: ['179-Lad (48 Tiryanch + 30 Kb M + 101 Sammurchim M) • 48 Tiryanch for Fire/Air'],
+    agatiNodes: { ...Object.fromEntries(GROUP_179.map(k => [k, k === 'man_sammurchim' ? 'AP' : 'BOTH'])) },
+    gatiNodes: { ...Object.fromEntries(GROUP_179.map(k => [k, k === 'man_sammurchim' ? 'AP' : 'BOTH'])) }
+  },
+  {
+    id: 'tir_asanni_ap', pairBase: 'tir_asanni', category: 'tiryanch',
+    title: 'Asanni Tiryanch Panchendriya + Aparyapta', shortName: 'Asanni Tiryanch Panchendriya (5 Types)', state: 'Aparyapta',
+    sanskrit: 'Asanni Tiryanch Panchendriya • Aparyapta',
+    agatiCount: 179, gatiCount: 395,
+    agatiFormula: '179-Lad',
+    gatiFormula: '179-Lad + 216 (51 Dev + 56 Antardweep + 1st Narak × P&Ap)',
+    ruleSummary: 'Mindless 5-sensed animals come from the 179-Lad. According to Thokada Sutra #18, their Gati reaches 395 bhedas (179-Lad + 51 Devtas + 56 Antardweep + 1st Narak P&Ap; note: if dying while Aparyapta, Rule 14 restricts exit to 179-Lad).',
+    agatiList: ['179-Lad (48 Tiryanch + 30 Kb Manushya + 101 Sammurchim Manushya)'],
+    gatiList: ['179-Lad', '51 Dev Jatis (25 Bhavanpati + 26 Vanvyantar — P&Ap = 102)', '56 Antardweep Yugliks (P&Ap = 112)', '1st Narak (P&Ap = 2)'],
+    agatiNodes: { ...Object.fromEntries(GROUP_179.map(k => [k, k === 'man_sammurchim' ? 'AP' : 'BOTH'])) },
+    gatiNodes: { ...Object.fromEntries(GROUP_179.map(k => [k, k === 'man_sammurchim' ? 'AP' : 'BOTH'])), ...Object.fromEntries(DEV_51.map(k => [k, 'BOTH'])), man_antardweep: 'BOTH', narak_1: 'BOTH' }
+  },
+  {
+    id: 'tir_asanni_p', pairBase: 'tir_asanni', category: 'tiryanch',
+    title: 'Asanni Tiryanch Panchendriya + Paryapta', shortName: 'Asanni Tiryanch Panchendriya (5 Types)', state: 'Paryapta',
+    sanskrit: 'Asanni Tiryanch Panchendriya • Paryapta',
+    agatiCount: 179, gatiCount: 395,
+    agatiFormula: '179-Lad',
+    gatiFormula: '179-Lad + 216 (108 × P&Ap) = 395',
+    ruleSummary: 'Agati = 179. Gati = 395: can go to 1st Narak, 51 Dev Jatis (Bhavanpati & Vanvyantar), 56 Antardweep Yugliks, and the 179-Lad.',
+    agatiList: ['179-Lad (48 Tiryanch + 30 Kb Manushya + 101 Sammurchim Manushya)'],
+    gatiList: ['179-Lad', '51 Dev Jatis (102)', '56 Antardweep Yugliks (112)', '1st Narak (2)'],
+    agatiNodes: { ...Object.fromEntries(GROUP_179.map(k => [k, k === 'man_sammurchim' ? 'AP' : 'BOTH'])) },
+    gatiNodes: { ...Object.fromEntries(GROUP_179.map(k => [k, k === 'man_sammurchim' ? 'AP' : 'BOTH'])), ...Object.fromEntries(DEV_51.map(k => [k, 'BOTH'])), man_antardweep: 'BOTH', narak_1: 'BOTH' }
+  },
+  {
+    id: 'tir_sanni_jal_ap', pairBase: 'tir_sanni_jal', category: 'tiryanch',
+    title: 'Sanni 5-Indriya: Jalchar + Aparyapta', shortName: 'Sanni 5-Indriya: Jalchar (Aquatic)', state: 'Aparyapta',
+    sanskrit: 'Sanni Jalchar Tiryanch • Aparyapta',
+    agatiCount: 267, gatiCount: 527,
+    agatiFormula: '179-Lad + 81 Devta (P) + 7 Narak (P) = 267',
+    gatiFormula: '563 minus 36 (18 Top Devta P&Ap) = 527',
+    ruleSummary: 'All Sanni 5-sensed Tiryanch have Agati = 267 (179-Lad + 81 Devtas up to 8th Devloka + all 7 Narakas). Jalchar reaches all 7 Narakas, giving the highest Tiryanch Gati of 527!',
+    agatiList: ['179-Lad', '81 Dev Jatis (99 minus 18 top Devtas — all P)', 'All 7 Narakas (P)'],
+    gatiList: ['All 563 Bhedas EXCEPT 18 Top Dev Jatis (9th–12th Devloka, 9 Graiveyak, 5 Anuttar P&Ap = 36)'],
+    agatiNodes: { ...Object.fromEntries(GROUP_179.map(k => [k, k === 'man_sammurchim' ? 'AP' : 'BOTH'])), ...Object.fromEntries(DEV_81.map(k => [k, 'P'])), ...Object.fromEntries(ALL_7_NARAK.map(k => [k, 'P'])) },
+    gatiNodes: { ...Object.fromEntries(BHEDA_GROUPS.filter(g => !DEV_18_TOP.includes(g.id)).map(g => [g.id, g.id === 'man_sammurchim' ? 'AP' : 'BOTH'])) }
+  },
+  {
+    id: 'tir_sanni_jal_p', pairBase: 'tir_sanni_jal', category: 'tiryanch',
+    title: 'Sanni 5-Indriya: Jalchar + Paryapta', shortName: 'Sanni 5-Indriya: Jalchar (Aquatic)', state: 'Paryapta',
+    sanskrit: 'Sanni Jalchar Tiryanch • Paryapta',
+    agatiCount: 267, gatiCount: 527,
+    agatiFormula: '179-Lad + 81 Devta (P) + 7 Narak (P) = 267',
+    gatiFormula: '563 minus 36 (18 Top Devta P&Ap) = 527',
+    ruleSummary: 'Aquatic minded animals (e.g. giant fish/crocodiles) can descend all the way to 7th Narak and ascend up to 8th Devloka. Agati = 267, Gati = 527.',
+    agatiList: ['179-Lad', '81 Dev Jatis (P)', 'All 7 Narakas (P)'],
+    gatiList: ['All 563 Bhedas EXCEPT 18 Top Dev Jatis (36)'],
+    agatiNodes: { ...Object.fromEntries(GROUP_179.map(k => [k, k === 'man_sammurchim' ? 'AP' : 'BOTH'])), ...Object.fromEntries(DEV_81.map(k => [k, 'P'])), ...Object.fromEntries(ALL_7_NARAK.map(k => [k, 'P'])) },
+    gatiNodes: { ...Object.fromEntries(BHEDA_GROUPS.filter(g => !DEV_18_TOP.includes(g.id)).map(g => [g.id, g.id === 'man_sammurchim' ? 'AP' : 'BOTH'])) }
+  },
+  {
+    id: 'tir_sanni_ur_ap', pairBase: 'tir_sanni_ur', category: 'tiryanch',
+    title: 'Sanni 5-Indriya: Urparisarp + Aparyapta', shortName: 'Sanni 5-Indriya: Urparisarp', state: 'Aparyapta',
+    sanskrit: 'Sanni Urparisarp Tiryanch • Aparyapta',
+    agatiCount: 267, gatiCount: 523,
+    agatiFormula: '179-Lad + 81 Devta (P) + 7 Narak (P) = 267',
+    gatiFormula: '527 minus 4 (6th & 7th Narak P&Ap) = 523',
+    ruleSummary: 'Agati = 267. Urparisarp reaches up to 5th Narak (excludes 6th & 7th Narak P&Ap = 4), yielding Gati = 523.',
+    agatiList: ['179-Lad', '81 Dev Jatis (P)', 'All 7 Narakas (P)'],
+    gatiList: ['527 minus 6th & 7th Narak (P&Ap = 4) = 523'],
+    agatiNodes: { ...Object.fromEntries(GROUP_179.map(k => [k, k === 'man_sammurchim' ? 'AP' : 'BOTH'])), ...Object.fromEntries(DEV_81.map(k => [k, 'P'])), ...Object.fromEntries(ALL_7_NARAK.map(k => [k, 'P'])) },
+    gatiNodes: { ...Object.fromEntries(BHEDA_GROUPS.filter(g => ![...DEV_18_TOP, 'narak_6', 'narak_7'].includes(g.id)).map(g => [g.id, g.id === 'man_sammurchim' ? 'AP' : 'BOTH'])) }
+  },
+  {
+    id: 'tir_sanni_ur_p', pairBase: 'tir_sanni_ur', category: 'tiryanch',
+    title: 'Sanni 5-Indriya: Urparisarp + Paryapta', shortName: 'Sanni 5-Indriya: Urparisarp', state: 'Paryapta',
+    sanskrit: 'Sanni Urparisarp Tiryanch • Paryapta',
+    agatiCount: 267, gatiCount: 523,
+    agatiFormula: '179-Lad + 81 Devta (P) + 7 Narak (P) = 267',
+    gatiFormula: '527 minus 4 (6th & 7th Narak P&Ap) = 523',
+    ruleSummary: 'Chest-crawling serpents (Urparisarp): Agati = 267, Gati = 523 (reaches up to 5th Narak & 8th Devloka).',
+    agatiList: ['179-Lad', '81 Dev Jatis (P)', 'All 7 Narakas (P)'],
+    gatiList: ['527 minus 6th & 7th Narak (4) = 523'],
+    agatiNodes: { ...Object.fromEntries(GROUP_179.map(k => [k, k === 'man_sammurchim' ? 'AP' : 'BOTH'])), ...Object.fromEntries(DEV_81.map(k => [k, 'P'])), ...Object.fromEntries(ALL_7_NARAK.map(k => [k, 'P'])) },
+    gatiNodes: { ...Object.fromEntries(BHEDA_GROUPS.filter(g => ![...DEV_18_TOP, 'narak_6', 'narak_7'].includes(g.id)).map(g => [g.id, g.id === 'man_sammurchim' ? 'AP' : 'BOTH'])) }
+  },
+  {
+    id: 'tir_sanni_sthal_ap', pairBase: 'tir_sanni_sthal', category: 'tiryanch',
+    title: 'Sanni 5-Indriya: Sthalchar + Aparyapta', shortName: 'Sanni 5-Indriya: Sthalchar (Land)', state: 'Aparyapta',
+    sanskrit: 'Sanni Sthalchar Tiryanch • Aparyapta',
+    agatiCount: 267, gatiCount: 521,
+    agatiFormula: '179-Lad + 81 Devta (P) + 7 Narak (P) = 267',
+    gatiFormula: '527 minus 6 (5th, 6th, 7th Narak P&Ap) = 521',
+    ruleSummary: 'Agati = 267. Sthalchar reaches up to 4th Narak (excludes 5th–7th Narak P&Ap = 6), yielding Gati = 521.',
+    agatiList: ['179-Lad', '81 Dev Jatis (P)', 'All 7 Narakas (P)'],
+    gatiList: ['527 minus 5th, 6th & 7th Narak (6) = 521'],
+    agatiNodes: { ...Object.fromEntries(GROUP_179.map(k => [k, k === 'man_sammurchim' ? 'AP' : 'BOTH'])), ...Object.fromEntries(DEV_81.map(k => [k, 'P'])), ...Object.fromEntries(ALL_7_NARAK.map(k => [k, 'P'])) },
+    gatiNodes: { ...Object.fromEntries(BHEDA_GROUPS.filter(g => ![...DEV_18_TOP, 'narak_5', 'narak_6', 'narak_7'].includes(g.id)).map(g => [g.id, g.id === 'man_sammurchim' ? 'AP' : 'BOTH'])) }
+  },
+  {
+    id: 'tir_sanni_sthal_p', pairBase: 'tir_sanni_sthal', category: 'tiryanch',
+    title: 'Sanni 5-Indriya: Sthalchar + Paryapta', shortName: 'Sanni 5-Indriya: Sthalchar (Land)', state: 'Paryapta',
+    sanskrit: 'Sanni Sthalchar Tiryanch • Paryapta',
+    agatiCount: 267, gatiCount: 521,
+    agatiFormula: '179-Lad + 81 Devta (P) + 7 Narak (P) = 267',
+    gatiFormula: '527 minus 6 (5th, 6th, 7th Narak P&Ap) = 521',
+    ruleSummary: 'Land-moving minded animals (lions, elephants, cows, etc.): Agati = 267, Gati = 521 (up to 4th Narak & 8th Devloka).',
+    agatiList: ['179-Lad', '81 Dev Jatis (P)', 'All 7 Narakas (P)'],
+    gatiList: ['527 minus 5th, 6th & 7th Narak (6) = 521'],
+    agatiNodes: { ...Object.fromEntries(GROUP_179.map(k => [k, k === 'man_sammurchim' ? 'AP' : 'BOTH'])), ...Object.fromEntries(DEV_81.map(k => [k, 'P'])), ...Object.fromEntries(ALL_7_NARAK.map(k => [k, 'P'])) },
+    gatiNodes: { ...Object.fromEntries(BHEDA_GROUPS.filter(g => ![...DEV_18_TOP, 'narak_5', 'narak_6', 'narak_7'].includes(g.id)).map(g => [g.id, g.id === 'man_sammurchim' ? 'AP' : 'BOTH'])) }
+  },
+  {
+    id: 'tir_sanni_khe_ap', pairBase: 'tir_sanni_khe', category: 'tiryanch',
+    title: 'Sanni 5-Indriya: Khechar + Aparyapta', shortName: 'Sanni 5-Indriya: Khechar (Birds)', state: 'Aparyapta',
+    sanskrit: 'Sanni Khechar Tiryanch • Aparyapta',
+    agatiCount: 267, gatiCount: 519,
+    agatiFormula: '179-Lad + 81 Devta (P) + 7 Narak (P) = 267',
+    gatiFormula: '521 minus 2 (4th Narak P&Ap) = 519',
+    ruleSummary: 'Agati = 267. Khechar reaches up to 3rd Narak (excludes 4th–7th Narak P&Ap = 8), yielding Gati = 519.',
+    agatiList: ['179-Lad', '81 Dev Jatis (P)', 'All 7 Narakas (P)'],
+    gatiList: ['527 minus 4th–7th Narak (8) = 519'],
+    agatiNodes: { ...Object.fromEntries(GROUP_179.map(k => [k, k === 'man_sammurchim' ? 'AP' : 'BOTH'])), ...Object.fromEntries(DEV_81.map(k => [k, 'P'])), ...Object.fromEntries(ALL_7_NARAK.map(k => [k, 'P'])) },
+    gatiNodes: { ...Object.fromEntries(BHEDA_GROUPS.filter(g => ![...DEV_18_TOP, 'narak_4', 'narak_5', 'narak_6', 'narak_7'].includes(g.id)).map(g => [g.id, g.id === 'man_sammurchim' ? 'AP' : 'BOTH'])) }
+  },
+  {
+    id: 'tir_sanni_khe_p', pairBase: 'tir_sanni_khe', category: 'tiryanch',
+    title: 'Sanni 5-Indriya: Khechar + Paryapta', shortName: 'Sanni 5-Indriya: Khechar (Birds)', state: 'Paryapta',
+    sanskrit: 'Sanni Khechar Tiryanch • Paryapta',
+    agatiCount: 267, gatiCount: 519,
+    agatiFormula: '179-Lad + 81 Devta (P) + 7 Narak (P) = 267',
+    gatiFormula: '521 minus 2 (4th Narak P&Ap) = 519',
+    ruleSummary: 'Sky-moving minded birds (Khechar): Agati = 267, Gati = 519 (up to 3rd Narak & 8th Devloka).',
+    agatiList: ['179-Lad', '81 Dev Jatis (P)', 'All 7 Narakas (P)'],
+    gatiList: ['527 minus 4th–7th Narak (8) = 519'],
+    agatiNodes: { ...Object.fromEntries(GROUP_179.map(k => [k, k === 'man_sammurchim' ? 'AP' : 'BOTH'])), ...Object.fromEntries(DEV_81.map(k => [k, 'P'])), ...Object.fromEntries(ALL_7_NARAK.map(k => [k, 'P'])) },
+    gatiNodes: { ...Object.fromEntries(BHEDA_GROUPS.filter(g => ![...DEV_18_TOP, 'narak_4', 'narak_5', 'narak_6', 'narak_7'].includes(g.id)).map(g => [g.id, g.id === 'man_sammurchim' ? 'AP' : 'BOTH'])) }
+  },
+  {
+    id: 'tir_sanni_bhuj_ap', pairBase: 'tir_sanni_bhuj', category: 'tiryanch',
+    title: 'Sanni 5-Indriya: Bhujparisarp + Aparyapta', shortName: 'Sanni 5-Indriya: Bhujparisarp', state: 'Aparyapta',
+    sanskrit: 'Sanni Bhujparisarp Tiryanch • Aparyapta',
+    agatiCount: 267, gatiCount: 517,
+    agatiFormula: '179-Lad + 81 Devta (P) + 7 Narak (P) = 267',
+    gatiFormula: '523 minus 6 (3rd, 4th, 5th Narak P&Ap) = 517',
+    ruleSummary: 'Agati = 267. Bhujparisarp reaches only up to 2nd Narak (excludes 3rd–7th Narak P&Ap = 10), yielding Gati = 517.',
+    agatiList: ['179-Lad', '81 Dev Jatis (P)', 'All 7 Narakas (P)'],
+    gatiList: ['527 minus 3rd–7th Narak (10) = 517'],
+    agatiNodes: { ...Object.fromEntries(GROUP_179.map(k => [k, k === 'man_sammurchim' ? 'AP' : 'BOTH'])), ...Object.fromEntries(DEV_81.map(k => [k, 'P'])), ...Object.fromEntries(ALL_7_NARAK.map(k => [k, 'P'])) },
+    gatiNodes: { ...Object.fromEntries(BHEDA_GROUPS.filter(g => ![...DEV_18_TOP, 'narak_3', 'narak_4', 'narak_5', 'narak_6', 'narak_7'].includes(g.id)).map(g => [g.id, g.id === 'man_sammurchim' ? 'AP' : 'BOTH'])) }
+  },
+  {
+    id: 'tir_sanni_bhuj_p', pairBase: 'tir_sanni_bhuj', category: 'tiryanch',
+    title: 'Sanni 5-Indriya: Bhujparisarp + Paryapta', shortName: 'Sanni 5-Indriya: Bhujparisarp', state: 'Paryapta',
+    sanskrit: 'Sanni Bhujparisarp Tiryanch • Paryapta',
+    agatiCount: 267, gatiCount: 517,
+    agatiFormula: '179-Lad + 81 Devta (P) + 7 Narak (P) = 267',
+    gatiFormula: '523 minus 6 (3rd, 4th, 5th Narak P&Ap) = 517',
+    ruleSummary: 'Arm-crawling minded animals (mongoose, lizards, rats): Agati = 267, Gati = 517 (up to 2nd Narak & 8th Devloka).',
+    agatiList: ['179-Lad', '81 Dev Jatis (P)', 'All 7 Narakas (P)'],
+    gatiList: ['527 minus 3rd–7th Narak (10) = 517'],
+    agatiNodes: { ...Object.fromEntries(GROUP_179.map(k => [k, k === 'man_sammurchim' ? 'AP' : 'BOTH'])), ...Object.fromEntries(DEV_81.map(k => [k, 'P'])), ...Object.fromEntries(ALL_7_NARAK.map(k => [k, 'P'])) },
+    gatiNodes: { ...Object.fromEntries(BHEDA_GROUPS.filter(g => ![...DEV_18_TOP, 'narak_3', 'narak_4', 'narak_5', 'narak_6', 'narak_7'].includes(g.id)).map(g => [g.id, g.id === 'man_sammurchim' ? 'AP' : 'BOTH'])) }
+  },
+
+  // -------------------- MANUSHYA GATI (P & Ap) --------------------
+  {
+    id: 'man_sammurchim_ap', pairBase: 'man_sammurchim', category: 'manushya',
+    title: '101 Sammurchim Manushya + Aparyapta (Niyama)', shortName: '101 Sammurchim (Asanni) Manushya', state: 'Aparyapta',
+    sanskrit: 'Sammurchim Asanni Manushya • Niyama Aparyapta',
+    agatiCount: 171, gatiCount: 179,
+    agatiFormula: '179-Lad minus 8 (4 Fire & 4 Air P&Ap) = 171',
+    gatiFormula: '179-Lad (48 Tiryanch + 30 Kb M + 101 Sammurchim M)',
+    ruleSummary: 'DOCTRINAL LAW: Sammurchim Manushya are NIYAMA APARYAPTA (0 Paryapta bhedas exist!). Born spontaneously in 14 impure locations of the 101 Sanni human regions, they die within 1 Antarmuhurta. Agati = 171 (excludes Fire & Air bodied); Gati = 179-Lad.',
+    agatiList: ['171-Lad (40 Tiryanch [excluding 4 Fire & 4 Air P&Ap] + 30 Kb Manushya + 101 Sammurchim Manushya)'],
+    gatiList: ['179-Lad (All 48 Tiryanch P&Ap + 30 Kb Manushya P&Ap + 101 Sammurchim Manushya Ap)'],
+    agatiNodes: { ...Object.fromEntries(GROUP_171.map(k => [k, k === 'man_sammurchim' ? 'AP' : 'BOTH'])) },
+    gatiNodes: { ...Object.fromEntries(GROUP_179.map(k => [k, k === 'man_sammurchim' ? 'AP' : 'BOTH'])) }
+  },
+  {
+    id: 'man_kb_ap', pairBase: 'man_kb', category: 'manushya',
+    title: '15 Karmabhumi Manushya + Aparyapta', shortName: '15 Karmabhumi Manushya', state: 'Aparyapta',
+    sanskrit: 'Panchadasha Karmabhumija Manushya • Aparyapta',
+    agatiCount: 276, gatiCount: 563,
+    agatiFormula: '99 Devta (P) + 1st–6th Narak (P) + 171-Lad = 276',
+    gatiFormula: 'All 563 Bhedas (per Thokada Table) / 179-Lad if dying while Aparyapta',
+    ruleSummary: 'Agati = 276 (all 99 Devtas P + 1st–6th Narak P + 171-Lad; 7th Naraki & Fire/Air never become Manushya directly). In the Thokada table, Karmabhumi Manushya Gati spans all 563 bhedas (note: Rule 14 specifies that if death occurs in Aparyapta state, exit is within the 179-Lad).',
+    agatiList: ['99 Dev Jatis (all Paryapta)', '1st to 6th Narak (Paryapta — 7th Narak excluded)', '171-Lad (excludes Fire & Air)'],
+    gatiList: ['All 563 Bhedas across Naraki (14), Tiryanch (48), Manushya (303) & Devagati (198)', 'Doctrinal Note (Rule 14): If dying before completing Paryapti, goes to 179-Lad'],
+    agatiNodes: { ...Object.fromEntries(ALL_99_DEV.map(k => [k, 'P'])), ...Object.fromEntries(NARAK_1_6.map(k => [k, 'P'])), ...Object.fromEntries(GROUP_171.map(k => [k, k === 'man_sammurchim' ? 'AP' : 'BOTH'])) },
+    gatiNodes: { ...Object.fromEntries(BHEDA_GROUPS.map(g => [g.id, g.id === 'man_sammurchim' ? 'AP' : 'BOTH'])) }
+  },
+  {
+    id: 'man_kb_p', pairBase: 'man_kb', category: 'manushya',
+    title: '15 Karmabhumi Manushya + Paryapta', shortName: '15 Karmabhumi Manushya', state: 'Paryapta',
+    sanskrit: 'Panchadasha Karmabhumija Manushya • Paryapta',
+    agatiCount: 276, gatiCount: 563,
+    agatiFormula: '99 Devta (P) + 1st–6th Narak (P) + 171-Lad = 276',
+    gatiFormula: 'ALL 563 BHEDAS (14 Naraki + 48 Tiryanch + 303 Manushya + 198 Dev)',
+    ruleSummary: 'THE PIVOTAL STATE IN SAMSARA: Paryapta 15 Karmabhumi Manushya has Agati = 276 and is the ONLY normal realm category capable of reaching ALL 563 BHEDAS (plus Moksha via Kevaljnana)!',
+    agatiList: ['99 Dev Jatis (all Paryapta)', '1st to 6th Narak (Paryapta)', '171-Lad (40 Tiryanch + 30 Kb M + 101 Sammurchim M)'],
+    gatiList: ['ALL 563 BHEDAS (14 Naraki + 48 Tiryanch + 303 Manushya + 198 Devagati) + Moksha!'],
+    agatiNodes: { ...Object.fromEntries(ALL_99_DEV.map(k => [k, 'P'])), ...Object.fromEntries(NARAK_1_6.map(k => [k, 'P'])), ...Object.fromEntries(GROUP_171.map(k => [k, k === 'man_sammurchim' ? 'AP' : 'BOTH'])) },
+    gatiNodes: { ...Object.fromEntries(BHEDA_GROUPS.map(g => [g.id, g.id === 'man_sammurchim' ? 'AP' : 'BOTH'])) }
+  },
+  {
+    id: 'man_akb_dev_ap', pairBase: 'man_akb_dev', category: 'manushya',
+    title: 'Akarmabhumi (Devakuru & Uttarakuru) + Aparyapta', shortName: '10 Akarmabhumi: Devakuru & Uttarakuru', state: 'Aparyapta',
+    sanskrit: 'Devakuru & Uttarakuru Yuglik • Aparyapta',
+    agatiCount: 20, gatiCount: 128,
+    agatiFormula: '15 Kb M (P) + 5 STP (P) = 20',
+    gatiFormula: '64 Dev Jatis (P & Ap = 128: up to 1st Kilvishi)',
+    ruleSummary: 'All 30 Akarmabhumi Yugliks share Agati = 20 Paryapta (15 Kb Manushya + 5 Sanni 5-sensed Tiryanch). Devakuru & Uttarakuru Yugliks go exclusively to Devagati up to 1st Kilvishi (64 Dev Jatis × P&Ap = 128).',
+    agatiList: ['15 Karmabhumi Manushya (Paryapta)', '5 Sanni Tiryanch Panchendriya (Paryapta)'],
+    gatiList: ['64 Dev Jatis (25 Bhavanpati + 26 Vanvyantar + 10 Jyotishi + 1st & 2nd Devloka + 1st Kilvishi — P & Ap = 128)'],
+    agatiNodes: { man_karmabhumi: 'P', ...Object.fromEntries(ALL_STP.map(k => [k, 'P'])) },
+    gatiNodes: { ...Object.fromEntries(DEV_64.map(k => [k, 'BOTH'])) }
+  },
+  {
+    id: 'man_akb_dev_p', pairBase: 'man_akb_dev', category: 'manushya',
+    title: 'Akarmabhumi (Devakuru & Uttarakuru) + Paryapta', shortName: '10 Akarmabhumi: Devakuru & Uttarakuru', state: 'Paryapta',
+    sanskrit: 'Devakuru & Uttarakuru Yuglik • Paryapta',
+    agatiCount: 20, gatiCount: 128,
+    agatiFormula: '15 Kb M (P) + 5 STP (P) = 20',
+    gatiFormula: '64 Dev Jatis (P & Ap = 128)',
+    ruleSummary: 'Highest Uttama Bhogabhumi Yugliks (3 Palyopama life). Agati = 20 Paryapta; Gati = 128 Dev bhedas (up to 1st Kilvishi).',
+    agatiList: ['15 Karmabhumi Manushya (Paryapta)', '5 Sanni Tiryanch Panchendriya (Paryapta)'],
+    gatiList: ['64 Dev Jatis (P & Ap = 128)'],
+    agatiNodes: { man_karmabhumi: 'P', ...Object.fromEntries(ALL_STP.map(k => [k, 'P'])) },
+    gatiNodes: { ...Object.fromEntries(DEV_64.map(k => [k, 'BOTH'])) }
+  },
+  {
+    id: 'man_akb_har_ap', pairBase: 'man_akb_har', category: 'manushya',
+    title: 'Akarmabhumi (Harivarsha & Ramyakavas) + Aparyapta', shortName: '10 Akarmabhumi: Harivarsha & Ramyakavas', state: 'Aparyapta',
+    sanskrit: 'Harivarsha & Ramyakavas Yuglik • Aparyapta',
+    agatiCount: 20, gatiCount: 126,
+    agatiFormula: '15 Kb M (P) + 5 STP (P) = 20',
+    gatiFormula: '63 Dev Jatis (P & Ap = 126: up to 2nd Devloka)',
+    ruleSummary: 'Agati = 20 Paryapta. Madhyama Bhogabhumi Yugliks (Harivarsha & Ramyakavas) go up to 2nd Devloka (excluding 1st Kilvishi), yielding Gati = 126.',
+    agatiList: ['15 Karmabhumi Manushya (Paryapta)', '5 Sanni Tiryanch Panchendriya (Paryapta)'],
+    gatiList: ['63 Dev Jatis (25 Bhavanpati + 26 Vanvyantar + 10 Jyotishi + 1st & 2nd Devloka — P & Ap = 126)'],
+    agatiNodes: { man_karmabhumi: 'P', ...Object.fromEntries(ALL_STP.map(k => [k, 'P'])) },
+    gatiNodes: { ...Object.fromEntries(DEV_64.filter(k => k !== 'dev_1st_kilvishi').map(k => [k, 'BOTH'])) }
+  },
+  {
+    id: 'man_akb_har_p', pairBase: 'man_akb_har', category: 'manushya',
+    title: 'Akarmabhumi (Harivarsha & Ramyakavas) + Paryapta', shortName: '10 Akarmabhumi: Harivarsha & Ramyakavas', state: 'Paryapta',
+    sanskrit: 'Harivarsha & Ramyakavas Yuglik • Paryapta',
+    agatiCount: 20, gatiCount: 126,
+    agatiFormula: '15 Kb M (P) + 5 STP (P) = 20',
+    gatiFormula: '63 Dev Jatis (P & Ap = 126)',
+    ruleSummary: 'Madhyama Bhogabhumi (2 Palyopama life). Agati = 20 Paryapta; Gati = 126 Dev bhedas (up to 2nd Devloka).',
+    agatiList: ['15 Karmabhumi Manushya (Paryapta)', '5 Sanni Tiryanch Panchendriya (Paryapta)'],
+    gatiList: ['63 Dev Jatis (P & Ap = 126)'],
+    agatiNodes: { man_karmabhumi: 'P', ...Object.fromEntries(ALL_STP.map(k => [k, 'P'])) },
+    gatiNodes: { ...Object.fromEntries(DEV_64.filter(k => k !== 'dev_1st_kilvishi').map(k => [k, 'BOTH'])) }
+  },
+  {
+    id: 'man_akb_hem_ap', pairBase: 'man_akb_hem', category: 'manushya',
+    title: 'Akarmabhumi (Hemavata & Hairanyavata) + Aparyapta', shortName: '10 Akarmabhumi: Hemavata & Hairanyavata', state: 'Aparyapta',
+    sanskrit: 'Hemavata & Hairanyavata Yuglik • Aparyapta',
+    agatiCount: 20, gatiCount: 124,
+    agatiFormula: '15 Kb M (P) + 5 STP (P) = 20',
+    gatiFormula: '62 Dev Jatis (P & Ap = 124: up to 1st Devloka)',
+    ruleSummary: 'Agati = 20 Paryapta. Jaghanya Bhogabhumi Yugliks (Hemavata & Hairanyavata) go up to 1st Devloka (excluding 2nd Devloka & 1st Kilvishi), yielding Gati = 124.',
+    agatiList: ['15 Karmabhumi Manushya (Paryapta)', '5 Sanni Tiryanch Panchendriya (Paryapta)'],
+    gatiList: ['62 Dev Jatis (25 Bhavanpati + 26 Vanvyantar + 10 Jyotishi + 1st Devloka — P & Ap = 124)'],
+    agatiNodes: { man_karmabhumi: 'P', ...Object.fromEntries(ALL_STP.map(k => [k, 'P'])) },
+    gatiNodes: { ...Object.fromEntries([...DEV_51, 'dev_jyotishi', 'dev_1st_devloka'].map(k => [k, 'BOTH'])) }
+  },
+  {
+    id: 'man_akb_hem_p', pairBase: 'man_akb_hem', category: 'manushya',
+    title: 'Akarmabhumi (Hemavata & Hairanyavata) + Paryapta', shortName: '10 Akarmabhumi: Hemavata & Hairanyavata', state: 'Paryapta',
+    sanskrit: 'Hemavata & Hairanyavata Yuglik • Paryapta',
+    agatiCount: 20, gatiCount: 124,
+    agatiFormula: '15 Kb M (P) + 5 STP (P) = 20',
+    gatiFormula: '62 Dev Jatis (P & Ap = 124)',
+    ruleSummary: 'Jaghanya Bhogabhumi (1 Palyopama life). Agati = 20 Paryapta; Gati = 124 Dev bhedas (up to 1st Devloka).',
+    agatiList: ['15 Karmabhumi Manushya (Paryapta)', '5 Sanni Tiryanch Panchendriya (Paryapta)'],
+    gatiList: ['62 Dev Jatis (P & Ap = 124)'],
+    agatiNodes: { man_karmabhumi: 'P', ...Object.fromEntries(ALL_STP.map(k => [k, 'P'])) },
+    gatiNodes: { ...Object.fromEntries([...DEV_51, 'dev_jyotishi', 'dev_1st_devloka'].map(k => [k, 'BOTH'])) }
+  },
+  {
+    id: 'man_antardweep_ap', pairBase: 'man_antardweep', category: 'manushya',
+    title: '56 Antardweep Yuglik Manushya + Aparyapta', shortName: '56 Antardweep Yuglik Manushya', state: 'Aparyapta',
+    sanskrit: 'Chhappan Antardvipaja Yuglik • Aparyapta',
+    agatiCount: 25, gatiCount: 102,
+    agatiFormula: '15 Kb M (P) + 5 STP (P) + 5 Asanni TP (P) = 25',
+    gatiFormula: '51 Dev Jatis (25 Bhavanpati + 26 Vanvyantar × P&Ap) = 102',
+    ruleSummary: 'Just like 1st Narak, Agati = 25 Paryapta (includes 5 Asanni 5-sensed Tiryanch). Upon death, 56 Antardweep Yugliks go exclusively to Bhavanpati & Vanvyantar Dev (51 × 2 = 102).',
+    agatiList: ['15 Karmabhumi Manushya (P)', '5 Sanni Tiryanch Panchendriya (P)', '5 Asanni Tiryanch Panchendriya (P)'],
+    gatiList: ['51 Dev Jatis (25 Bhavanpati + 26 Vanvyantar — P & Ap = 102)'],
+    agatiNodes: { man_karmabhumi: 'P', ...Object.fromEntries(ALL_STP.map(k => [k, 'P'])), tir_asanni_5: 'P' },
+    gatiNodes: { ...Object.fromEntries(DEV_51.map(k => [k, 'BOTH'])) }
+  },
+  {
+    id: 'man_antardweep_p', pairBase: 'man_antardweep', category: 'manushya',
+    title: '56 Antardweep Yuglik Manushya + Paryapta', shortName: '56 Antardweep Yuglik Manushya', state: 'Paryapta',
+    sanskrit: 'Chhappan Antardvipaja Yuglik • Paryapta',
+    agatiCount: 25, gatiCount: 102,
+    agatiFormula: '15 Kb M (P) + 5 STP (P) + 5 Asanni TP (P) = 25',
+    gatiFormula: '51 Dev Jatis (25 Bhavanpati + 26 Vanvyantar × P&Ap) = 102',
+    ruleSummary: 'Island twins (Antardweep Yugliks, <1 Palyopama life): Agati = 25 Paryapta; Gati = 102 (Bhavanpati & Vanvyantar Dev only).',
+    agatiList: ['15 Karmabhumi Manushya (P)', '5 Sanni Tiryanch Panchendriya (P)', '5 Asanni Tiryanch Panchendriya (P)'],
+    gatiList: ['51 Dev Jatis (25 Bhavanpati + 26 Vanvyantar — P & Ap = 102)'],
+    agatiNodes: { man_karmabhumi: 'P', ...Object.fromEntries(ALL_STP.map(k => [k, 'P'])), tir_asanni_5: 'P' },
+    gatiNodes: { ...Object.fromEntries(DEV_51.map(k => [k, 'BOTH'])) }
+  },
+
+  // -------------------- SPECIAL / GUNASTHANA / VEDA / BIRTH STATES --------------------
+  {
+    id: 'spec_tirthankar', pairBase: 'spec_tirthankar', category: 'special',
+    title: 'Tirthankar Bhagwant (Paryapta)', shortName: 'Tirthankar (24 Ford-makers)', state: 'Paryapta',
+    sanskrit: 'Tirthankara • Niyama Paryapta • Gati = Moksha',
+    agatiCount: 38, gatiCount: 'MOKSHA',
+    agatiFormula: '35 Vaimanik Devta (P) + 1st–3rd Narak (P) = 38',
+    gatiFormula: 'MOKSHA (Siddha Shila — 0 Samsaric Bhedas)',
+    ruleSummary: 'Tirthankars descend exclusively from 35 Vaimanik Devtas (12 Devloka + 9 Lokantik + 9 Graiveyak + 5 Anuttar; excluding 3 Kilvishi) or 1st–3rd Narak (e.g., Shrenik Maharaj). Always Paryapta; Gati is guaranteed MOKSHA!',
+    agatiList: ['35 Vaimanik Dev Jatis (12 Devloka + 9 Lokantik + 9 Graiveyak + 5 Anuttar — all P)', '1st, 2nd & 3rd Narak (all P)'],
+    gatiList: ['MOKSHA (Liberation — attains Siddhahood, 0 Samsaric Gati)'],
+    agatiNodes: { ...Object.fromEntries(DEV_35_VAIMANIK.map(k => [k, 'P'])), narak_1: 'P', narak_2: 'P', narak_3: 'P' },
+    gatiNodes: {}, specialGati: 'MOKSHA'
+  },
+  {
+    id: 'spec_chakravarti', pairBase: 'spec_chakravarti', category: 'special',
+    title: 'Chakravarti (Universal Monarch)', shortName: 'Chakravarti (12 Universal Monarchs)', state: 'Paryapta',
+    sanskrit: 'Chakravarti • Paryapta',
+    agatiCount: 82, gatiCount: 14,
+    agatiFormula: '81 Devta (99 minus 15 Parmadhami & 3 Kilvishi) + 1st Narak (P) = 82',
+    gatiFormula: '14 (1st–7th Narak P&Ap) if dying as Chakravarti • 70 Devta / Moksha if Diksha taken',
+    ruleSummary: 'Agati = 82 Paryapta (81 Devtas + 1st Narak). If a Chakravarti dies while still holding the throne/insignia, Gati = 14 (1st–7th Narak P&Ap); if he renounces (takes Diksha), Gati = 70 Vaimanik Devtas or Moksha.',
+    agatiList: ['81 Dev Jatis (99 minus 15 Parmadhami & 3 Kilvishi — P)', '1st Narak (P)'],
+    gatiList: ['1st to 7th Narak (P & Ap = 14) if dying on throne', 'If Diksha taken: 35 Vaimanik Devtas (70) or Moksha'],
+    agatiNodes: { ...Object.fromEntries(DEV_81.map(k => [k, 'P'])), narak_1: 'P' },
+    gatiNodes: { ...Object.fromEntries(ALL_7_NARAK.map(k => [k, 'BOTH'])) }
+  },
+  {
+    id: 'spec_baldeva', pairBase: 'spec_baldeva', category: 'special',
+    title: 'Baldeva (9 Balabhadras)', shortName: 'Baldeva', state: 'Paryapta',
+    sanskrit: 'Baladeva • Amar in State (Takes Diksha)',
+    agatiCount: 83, gatiCount: 'AMAR',
+    agatiFormula: '81 Devta (P) + 1st & 2nd Narak (P) = 83',
+    gatiFormula: 'AMAR (Never dies as Baldeva; by default takes Sadhu Diksha -> 70 Dev / Moksha)',
+    ruleSummary: 'Agati = 83 Paryapta (Chakravarti\'s 82 + 2nd Narak P). A Baldeva NEVER dies while holding the Baldeva title (Amar); he invariably takes Sadhu Diksha and goes to 70 Devtas or Moksha.',
+    agatiList: ['81 Dev Jatis (P)', '1st & 2nd Narak (P)'],
+    gatiList: ['AMAR in Baldeva state (invariably takes Diksha -> 35 Vaimanik Devtas [70] or Moksha)'],
+    agatiNodes: { ...Object.fromEntries(DEV_81.map(k => [k, 'P'])), narak_1: 'P', narak_2: 'P' },
+    gatiNodes: {}, specialGati: 'AMAR'
+  },
+  {
+    id: 'spec_vasudeva', pairBase: 'spec_vasudeva', category: 'special',
+    title: 'Vasudeva (9 Narayanas)', shortName: 'Vasudeva', state: 'Paryapta',
+    sanskrit: 'Vasudeva • Paryapta',
+    agatiCount: 32, gatiCount: 14,
+    agatiFormula: '30 Vaimanik Devta (35 minus 5 Anuttar) + 1st & 2nd Narak (P) = 32',
+    gatiFormula: '1st to 7th Narak (P & Ap = 14)',
+    ruleSummary: 'Agati = 32 Paryapta (30 Vaimanik Devtas excluding 5 Anuttar + 1st & 2nd Narak). Because Vasudevas wield the Chakra and die with attachment/anger, their Gati is invariably 14 (1st–7th Narak P&Ap).',
+    agatiList: ['30 Vaimanik Dev Jatis (12 Devloka + 9 Lokantik + 9 Graiveyak — P)', '1st & 2nd Narak (P)'],
+    gatiList: ['1st to 7th Narak (7 P + 7 Ap = 14)'],
+    agatiNodes: { ...Object.fromEntries(DEV_35_VAIMANIK.filter(k => k !== 'dev_5_anuttar').map(k => [k, 'P'])), narak_1: 'P', narak_2: 'P' },
+    gatiNodes: { ...Object.fromEntries(ALL_7_NARAK.map(k => [k, 'BOTH'])) }
+  },
+  {
+    id: 'spec_kevali', pairBase: 'spec_kevali', category: 'special',
+    title: 'Kevali Bhagwant (Omniscient)', shortName: 'Kevali (13th & 14th Gunasthana)', state: 'Paryapta',
+    sanskrit: 'Kevalajnani • Paryapta • Gati = Moksha',
+    agatiCount: 108, gatiCount: 'MOKSHA',
+    agatiFormula: '81 Dev + 15 Kb M + 1–4 Narak + 5 STP + 3 Badar P/Ap/Van (all P) = 108',
+    gatiFormula: 'MOKSHA (Siddha — 0 Samsaric Bhedas)',
+    ruleSummary: 'A soul attaining Kevaljnana in this birth could have come from 108 Paryapta states (including up to 4th Narak and Badar Earth/Water/Plant in its immediately preceding life!). Gati is invariably MOKSHA.',
+    agatiList: ['81 Dev Jatis (P)', '15 Karmabhumi Manushya (P)', '1st to 4th Narak (P)', '5 Sanni Tiryanch Panchendriya (P)', '3 Badar Prithvi, Ap & Vanaspati (P)'],
+    gatiList: ['MOKSHA (Liberation — 0 Samsaric Bhedas)'],
+    agatiNodes: { ...Object.fromEntries(DEV_81.map(k => [k, 'P'])), man_karmabhumi: 'P', narak_1: 'P', narak_2: 'P', narak_3: 'P', narak_4: 'P', ...Object.fromEntries(ALL_STP.map(k => [k, 'P'])), tir_badar_p_a_v: 'P' },
+    gatiNodes: {}, specialGati: 'MOKSHA'
+  },
+  {
+    id: 'spec_sadhu', pairBase: 'spec_sadhu', category: 'special',
+    title: 'Aradhak Sadhu (6th–12th Gunasthana)', shortName: 'Aradhak Sadhu (Muni / Sadhvi)', state: 'Paryapta',
+    sanskrit: 'Sarvavirati Sadhu • Paryapta',
+    agatiCount: 275, gatiCount: 70,
+    agatiFormula: '99 Devta (P) + 1st–5th Narak (P) + 171-Lad = 275',
+    gatiFormula: '35 Vaimanik Devta (P & Ap = 70) + Moksha (if Kevali)',
+    ruleSummary: 'Agati = 275 (Karmabhumi Manushya\'s 276 minus 6th Narak, since a jiva coming directly from 6th Narak cannot take Sadhu Diksha in that birth). Gati = 70 (35 Vaimanik Devtas P&Ap) or Moksha.',
+    agatiList: ['99 Dev Jatis (P)', '1st to 5th Narak (P — 6th Narak excluded)', '171-Lad'],
+    gatiList: ['35 Vaimanik Dev Jatis (12 Devloka + 9 Lokantik + 9 Graiveyak + 5 Anuttar — P & Ap = 70)', 'Plus Moksha if Kevaljnana attained'],
+    agatiNodes: { ...Object.fromEntries(ALL_99_DEV.map(k => [k, 'P'])), narak_1: 'P', narak_2: 'P', narak_3: 'P', narak_4: 'P', narak_5: 'P', ...Object.fromEntries(GROUP_171.map(k => [k, k === 'man_sammurchim' ? 'AP' : 'BOTH'])) },
+    gatiNodes: { ...Object.fromEntries(DEV_35_VAIMANIK.map(k => [k, 'BOTH'])) }
+  },
+  {
+    id: 'spec_shravak', pairBase: 'spec_shravak', category: 'special',
+    title: 'Aradhak Shravak (5th Gunasthana)', shortName: 'Aradhak Shravak (Deshavirati)', state: 'Paryapta',
+    sanskrit: 'Deshavirati Shravak • Paryapta',
+    agatiCount: 276, gatiCount: 42,
+    agatiFormula: '99 Devta (P) + 1st–6th Narak (P) + 171-Lad = 276',
+    gatiFormula: '12 Devloka + 9 Lokantik = 21 Dev Jatis (P & Ap = 42)',
+    ruleSummary: 'Agati = 276 (same as Karmabhumi Manushya; even a soul from 6th Narak can take Shravak vows!). An Aradhak Shravak dying in the 5th Gunasthana goes exclusively to 12 Devloka or 9 Lokantik (21 × 2 = 42).',
+    agatiList: ['99 Dev Jatis (P)', '1st to 6th Narak (P)', '171-Lad'],
+    gatiList: ['12 Devloka (24) + 9 Lokantik Dev (18) = 42 Bhedas'],
+    agatiNodes: { ...Object.fromEntries(ALL_99_DEV.map(k => [k, 'P'])), ...Object.fromEntries(NARAK_1_6.map(k => [k, 'P'])), ...Object.fromEntries(GROUP_171.map(k => [k, k === 'man_sammurchim' ? 'AP' : 'BOTH'])) },
+    gatiNodes: { dev_1st_devloka: 'BOTH', dev_2nd_devloka: 'BOTH', dev_3_8_devloka: 'BOTH', dev_9_lokantik: 'BOTH', dev_9_graiveyak: 'NONE' }
+  },
+  {
+    id: 'spec_samyak_drishti', pairBase: 'spec_samyak_drishti', category: 'special',
+    title: 'Samyak Drishti (Right Faith — 4th+ Gunasthana)', shortName: 'Samyak Drishti', state: 'P & Ap',
+    sanskrit: 'Samyaktva • Agati 363 • Gati 282 (274 P&Ap + 8 Ap only)',
+    agatiCount: 363, gatiCount: 282,
+    agatiFormula: '371 Dying Bhedas minus 8 (4 Fire & 4 Air P&Ap) = 363',
+    gatiFormula: '137 × (P&Ap) [= 274] + 8 (5 Asanni TP + 3 Viklendriya Ap ONLY) = 282',
+    ruleSummary: 'Per Prajnapana Sutra Pad 20, Fire & Air bodied jivas cannot attain Samyaktva in their next life (371 - 8 = 363). Upon death, a Samyak Drishti NEVER goes to 7th Narak, Parmadhami, Kilvishi, or Ekendriya; if going to Viklendriya or Asanni TP, it is strictly Aparyapta (8 bhedas)!',
+    agatiList: ['All 371 Dying Bhedas EXCEPT Tejas (Fire) & Vayu (Air) = 363'],
+    gatiList: ['81 Devtas (99 minus 15 Parmadhami & 3 Kilvishi — P&Ap = 162)', '1st–6th Narak (P&Ap = 12)', '15 Kb Manushya (30) + 30 Akb Manushya (60) + 5 STP (10)', '5 Asanni TP & 3 Viklendriya = 8 APARYAPTA ONLY (Total 274 + 8 = 282)'],
+    agatiNodes: { ...Object.fromEntries(BHEDA_GROUPS.filter(g => g.id !== 'tir_tejas_vayu').map(g => [g.id, g.id === 'man_sammurchim' ? 'AP' : (['narak_1','narak_2','narak_3','narak_4','narak_5','narak_6','narak_7', ...ALL_30_AKB, 'man_antardweep', ...ALL_99_DEV].includes(g.id) ? 'P' : 'BOTH')])) },
+    gatiNodes: { ...Object.fromEntries(DEV_81.map(k => [k, 'BOTH'])), ...Object.fromEntries(NARAK_1_6.map(k => [k, 'BOTH'])), man_karmabhumi: 'BOTH', ...Object.fromEntries(ALL_30_AKB.map(k => [k, 'BOTH'])), ...Object.fromEntries(ALL_STP.map(k => [k, 'BOTH'])), tir_asanni_5: 'AP', tir_viklendriya: 'AP' }
+  },
+  {
+    id: 'spec_mithya_drishti', pairBase: 'spec_mithya_drishti', category: 'special',
+    title: 'Mithya Drishti (1st Gunasthana)', shortName: 'Mithya Drishti', state: 'P & Ap',
+    sanskrit: 'Mithyatva Gunasthana • Agati 371 • Gati 553',
+    agatiCount: 371, gatiCount: 553,
+    agatiFormula: 'All 371 Dying Bhedas (even 5 Anuttar Dev can slip into Mithyatva)',
+    gatiFormula: '563 minus 10 (5 Anuttar Vimana P&Ap) = 553',
+    ruleSummary: 'Agati = all 371 dying bhedas (even jivas descending from the 5 Anuttar Vimanas are Samyak Drishti at birth but can later fall into Mithyatva!). A jiva dying in Mithyatva goes to 553 bhedas—everything except the 5 Anuttar Vimanas.',
+    agatiList: ['All 371 Dying Bhedas (179-Lad + 192 Paryapta Dev/Narak/Yuglik)'],
+    gatiList: ['All 563 Bhedas EXCEPT 5 Anuttar Vimana Dev (5 P + 5 Ap = 10) = 553'],
+    agatiNodes: { ...Object.fromEntries(BHEDA_GROUPS.map(g => [g.id, g.id === 'man_sammurchim' ? 'AP' : (['narak_1','narak_2','narak_3','narak_4','narak_5','narak_6','narak_7', ...ALL_30_AKB, 'man_antardweep', ...ALL_99_DEV].includes(g.id) ? 'P' : 'BOTH')])) },
+    gatiNodes: { ...Object.fromEntries(BHEDA_GROUPS.filter(g => g.id !== 'dev_5_anuttar').map(g => [g.id, g.id === 'man_sammurchim' ? 'AP' : 'BOTH'])) }
+  },
+  {
+    id: 'spec_mishra_drishti', pairBase: 'spec_mishra_drishti', category: 'special',
+    title: 'Mishra Drishti (3rd Gunasthana)', shortName: 'Mishra Drishti (Samyagmithyatva)', state: 'Paryapta',
+    sanskrit: 'Mishra Gunasthana • Amar (Jiva Never Dies in State)',
+    agatiCount: 363, gatiCount: 'AMAR',
+    agatiFormula: '363 (Same as Samyak Drishti)',
+    gatiFormula: 'AMAR (Jiva NEVER dies in 3rd Mishra Gunasthana)',
+    ruleSummary: 'Agati = 363 (same as Samyak Drishti). By absolute doctrinal rule, a jiva NEVER dies while in the 3rd Mishra Gunasthana (lasts <1 Antarmuhurta and transitions to 1st, 2nd, or 4th Gunasthana before death).',
+    agatiList: ['363 Bhedas (Same as Samyak Drishti — excludes Fire & Air)'],
+    gatiList: ['AMAR — No jiva ever dies in Mishra Drishti state'],
+    agatiNodes: { ...Object.fromEntries(BHEDA_GROUPS.filter(g => g.id !== 'tir_tejas_vayu').map(g => [g.id, g.id === 'man_sammurchim' ? 'AP' : (['narak_1','narak_2','narak_3','narak_4','narak_5','narak_6','narak_7', ...ALL_30_AKB, 'man_antardweep', ...ALL_99_DEV].includes(g.id) ? 'P' : 'BOTH')])) },
+    gatiNodes: {}, specialGati: 'AMAR'
+  },
+  {
+    id: 'spec_mandalik', pairBase: 'spec_mandalik', category: 'special',
+    title: 'Mandalik Raja (Provincial King)', shortName: 'Mandalik Raja', state: 'Paryapta',
+    sanskrit: 'Mandalika Raja • Paryapta',
+    agatiCount: 276, gatiCount: 535,
+    agatiFormula: '276 (Same as Karmabhumi Manushya & Shravak)',
+    gatiFormula: '563 minus 28 (9 Graiveyak + 5 Anuttar Vimana P&Ap) = 535',
+    ruleSummary: 'Agati = 276 (same as Karmabhumi Manushya). Because only a restrained Sadhu can reach Graiveyak & Anuttar Vimanas, a reigning Mandalik Raja reaches 563 - 28 = 535 bhedas (up to 12th Devloka & 9 Lokantik).',
+    agatiList: ['99 Dev Jatis (P)', '1st to 6th Narak (P)', '171-Lad'],
+    gatiList: ['All 563 Bhedas EXCEPT 9 Graiveyak (18) & 5 Anuttar Vimanas (10) = 535'],
+    agatiNodes: { ...Object.fromEntries(ALL_99_DEV.map(k => [k, 'P'])), ...Object.fromEntries(NARAK_1_6.map(k => [k, 'P'])), ...Object.fromEntries(GROUP_171.map(k => [k, k === 'man_sammurchim' ? 'AP' : 'BOTH'])) },
+    gatiNodes: { ...Object.fromEntries(BHEDA_GROUPS.filter(g => !['dev_9_graiveyak','dev_5_anuttar'].includes(g.id)).map(g => [g.id, g.id === 'man_sammurchim' ? 'AP' : 'BOTH'])) }
+  },
+  {
+    id: 'spec_stri_veda', pairBase: 'spec_stri_veda', category: 'special',
+    title: 'Stri Veda (Feminine Inclination / Gender)', shortName: 'Stri Veda', state: 'P & Ap',
+    sanskrit: 'Stri Veda • Agati 371 • Gati 561 (No 7th Narak)',
+    agatiCount: 371, gatiCount: 561,
+    agatiFormula: 'All 371 Dying Bhedas (even 7th Naraki can become Stri-veda Tiryanch)',
+    gatiFormula: '563 minus 2 (7th Naraki P&Ap) = 561',
+    ruleSummary: 'Any dying jiva (371) can acquire Stri-veda. However, a Stri-veda jiva NEVER goes to 7th Narak (563 - 2 = 561).',
+    agatiList: ['All 371 Dying Bhedas'],
+    gatiList: ['All 563 Bhedas EXCEPT 7th Narak (1 P + 1 Ap = 2) = 561'],
+    agatiNodes: { ...Object.fromEntries(BHEDA_GROUPS.map(g => [g.id, g.id === 'man_sammurchim' ? 'AP' : (['narak_1','narak_2','narak_3','narak_4','narak_5','narak_6','narak_7', ...ALL_30_AKB, 'man_antardweep', ...ALL_99_DEV].includes(g.id) ? 'P' : 'BOTH')])) },
+    gatiNodes: { ...Object.fromEntries(BHEDA_GROUPS.filter(g => g.id !== 'narak_7').map(g => [g.id, g.id === 'man_sammurchim' ? 'AP' : 'BOTH'])) }
+  },
+  {
+    id: 'spec_purush_veda', pairBase: 'spec_purush_veda', category: 'special',
+    title: 'Purush Veda (Masculine Inclination / Gender)', shortName: 'Purush Veda', state: 'P & Ap',
+    sanskrit: 'Purush Veda • Agati 371 • Gati 563',
+    agatiCount: 371, gatiCount: 563,
+    agatiFormula: 'All 371 Dying Bhedas',
+    gatiFormula: 'All 563 Bhedas',
+    ruleSummary: 'Agati = all 371 dying bhedas; Gati = all 563 bhedas (including 7th Narak and Anuttar Vimanas).',
+    agatiList: ['All 371 Dying Bhedas'],
+    gatiList: ['All 563 Bhedas'],
+    agatiNodes: { ...Object.fromEntries(BHEDA_GROUPS.map(g => [g.id, g.id === 'man_sammurchim' ? 'AP' : (['narak_1','narak_2','narak_3','narak_4','narak_5','narak_6','narak_7', ...ALL_30_AKB, 'man_antardweep', ...ALL_99_DEV].includes(g.id) ? 'P' : 'BOTH')])) },
+    gatiNodes: { ...Object.fromEntries(BHEDA_GROUPS.map(g => [g.id, g.id === 'man_sammurchim' ? 'AP' : 'BOTH'])) }
+  },
+  {
+    id: 'spec_napunsak_veda', pairBase: 'spec_napunsak_veda', category: 'special',
+    title: 'Napunsak Veda (Neuter Inclination / Gender)', shortName: 'Napunsak Veda', state: 'P & Ap',
+    sanskrit: 'Napunsak Veda • Agati 285 • Gati 563',
+    agatiCount: 285, gatiCount: 563,
+    agatiFormula: '179-Lad + 99 Devta (P) + 7 Narak (P) = 285 (Excludes 86 Yugliks)',
+    gatiFormula: 'All 563 Bhedas',
+    ruleSummary: 'Yugliks (30 Akarmabhumi + 56 Antardweep = 86) are strictly Purush or Stri veda and NEVER become Napunsak Veda in their next birth (371 - 86 = 285). Gati = all 563 bhedas.',
+    agatiList: ['179-Lad', '99 Dev Jatis (P)', 'All 7 Narakas (P) — 86 Yugliks excluded'],
+    gatiList: ['All 563 Bhedas'],
+    agatiNodes: { ...Object.fromEntries(GROUP_179.map(k => [k, k === 'man_sammurchim' ? 'AP' : 'BOTH'])), ...Object.fromEntries(ALL_99_DEV.map(k => [k, 'P'])), ...Object.fromEntries(ALL_7_NARAK.map(k => [k, 'P'])) },
+    gatiNodes: { ...Object.fromEntries(BHEDA_GROUPS.map(g => [g.id, g.id === 'man_sammurchim' ? 'AP' : 'BOTH'])) }
+  },
+  {
+    id: 'spec_garbhaj', pairBase: 'spec_garbhaj', category: 'special',
+    title: 'Garbhaj (Womb-Born)', shortName: 'Garbhaj Birth', state: 'P & Ap',
+    sanskrit: 'Garbhaja Janma • Agati 285 • Gati 563',
+    agatiCount: 285, gatiCount: 563,
+    agatiFormula: '179-Lad + 99 Devta (P) + 7 Narak (P) = 285',
+    gatiFormula: 'All 563 Bhedas',
+    ruleSummary: '86 Yugliks only go to Devagati (Upapat birth), never Garbhaj (womb-birth), so Agati = 285 (same as Napunsak Veda). Gati = all 563 bhedas.',
+    agatiList: ['179-Lad', '99 Dev Jatis (P)', 'All 7 Narakas (P)'],
+    gatiList: ['All 563 Bhedas'],
+    agatiNodes: { ...Object.fromEntries(GROUP_179.map(k => [k, k === 'man_sammurchim' ? 'AP' : 'BOTH'])), ...Object.fromEntries(ALL_99_DEV.map(k => [k, 'P'])), ...Object.fromEntries(ALL_7_NARAK.map(k => [k, 'P'])) },
+    gatiNodes: { ...Object.fromEntries(BHEDA_GROUPS.map(g => [g.id, g.id === 'man_sammurchim' ? 'AP' : 'BOTH'])) }
+  },
+  {
+    id: 'spec_no_garbhaj', pairBase: 'spec_no_garbhaj', category: 'special',
+    title: 'No-Garbhaj (Sammurchim & Upapat Birth)', shortName: 'No-Garbhaj (Non-Womb Birth)', state: 'P & Ap',
+    sanskrit: 'Sammurchim & Upapata Janma • Agati 329 • Gati 395',
+    agatiCount: 329, gatiCount: 395,
+    agatiFormula: '179-Lad + 86 Yuglik (P) + 64 Devta (P) = 329',
+    gatiFormula: '395 (Same as Asanni Tiryanch Panchendriya)',
+    ruleSummary: 'Non-womb births (Ekendriya, Viklendriya, Sammurchim Manushya, Dev & Naraki): Agati = 329 (excludes 7 Narak & 35 upper Devtas who only take Garbhaj birth!). Gati = 395 (same as Asanni Tiryanch Panchendriya).',
+    agatiList: ['179-Lad', '86 Yuglik Manushya (30 Akb + 56 Antardweep — P)', '64 Dev Jatis (up to 2nd Devloka & 1st Kilvishi — P)'],
+    gatiList: ['395 Bhedas (Same as Asanni Tiryanch Panchendriya: 179-Lad + 51 Dev + 56 Antardweep + 1st Narak P&Ap)'],
+    agatiNodes: { ...Object.fromEntries(GROUP_179.map(k => [k, k === 'man_sammurchim' ? 'AP' : 'BOTH'])), ...Object.fromEntries(ALL_30_AKB.map(k => [k, 'P'])), man_antardweep: 'P', ...Object.fromEntries(DEV_64.map(k => [k, 'P'])) },
+    gatiNodes: { ...Object.fromEntries(GROUP_179.map(k => [k, k === 'man_sammurchim' ? 'AP' : 'BOTH'])), ...Object.fromEntries(DEV_51.map(k => [k, 'BOTH'])), man_antardweep: 'BOTH', narak_1: 'BOTH' }
+  }
+];
+
+/**
+ * ============================================================================
+ * 3. APPLICATION STATE & INTERACTION LOGIC
+ * ============================================================================
+ */
+let currentVariationId = 'narak_1_ap'; // Default to user's example: 1st Naraki + Aparyapta
+let currentCategory = 'all';
+let currentStateFilter = 'all';
+let currentGraphMode = 'grouped'; // 'grouped' | 'matrix'
+
+const GATI_META = {
+  Naraki:   { total: 14,  color: 'rose',    badge: 'bg-rose-500/20 text-rose-300 border-rose-500/30', title: 'Narak Gati (14 Bhedas)' },
+  Tiryanch: { total: 48,  color: 'emerald', badge: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30', title: 'Tiryanch Gati (48 Bhedas)' },
+  Manushya: { total: 303, color: 'sky',     badge: 'bg-sky-500/20 text-sky-300 border-sky-500/30', title: 'Manushya Gati (303 Bhedas)' },
+  Devagati: { total: 198, color: 'amber',   badge: 'bg-amber-500/20 text-amber-300 border-amber-500/30', title: 'Devagati (198 Bhedas)' }
+};
+
+function getCurrentVariation() {
+  return VARIATIONS.find(v => v.id === currentVariationId) || VARIATIONS[0];
+}
+
+function selectVariation(id) {
+  currentVariationId = id;
+  renderSidebarList();
+  renderMainView();
+  // Close mobile drawer if open
+  const sb = document.getElementById('sidebarPanel');
+  if (!sb.classList.contains('-translate-x-full') && window.innerWidth < 1024) {
+    sb.classList.add('-translate-x-full');
+  }
+}
+
+function setCategoryFilter(cat) {
+  currentCategory = cat;
+  document.querySelectorAll('.cat-btn').forEach(btn => {
+    const active = btn.dataset.cat === cat;
+    btn.className = active
+      ? 'cat-btn px-2 py-1 rounded-lg text-[11px] font-semibold bg-amber-500 text-slate-950'
+      : 'cat-btn px-2 py-1 rounded-lg text-[11px] font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700';
+  });
+  renderSidebarList();
+}
+
+function setStateFilter(st) {
+  currentStateFilter = st;
+  document.querySelectorAll('.st-btn').forEach(btn => {
+    const active = btn.dataset.st === st;
+    btn.className = active
+      ? 'st-btn px-2 py-0.5 rounded-md text-[11px] font-medium bg-indigo-500/25 text-indigo-200 border border-indigo-400/60'
+      : 'st-btn px-2 py-0.5 rounded-md text-[11px] font-medium bg-slate-800/80 text-slate-400 border border-slate-700/60 hover:text-slate-200';
+  });
+  renderSidebarList();
+}
+
+function setGraphMode(mode) {
+  currentGraphMode = mode;
+  const gView = document.getElementById('groupedGraphView');
+  const mView = document.getElementById('matrixGraphView');
+  const bG = document.getElementById('btnModeGrouped');
+  const bM = document.getElementById('btnModeMatrix');
+
+  if (mode === 'grouped') {
+    gView.classList.remove('hidden');
+    mView.classList.add('hidden');
+    bG.className = 'px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-800 text-white shadow transition';
+    bM.className = 'px-3 py-1.5 text-xs font-semibold rounded-lg text-slate-400 hover:text-white transition';
+    requestAnimationFrame(drawGraphEdges);
+  } else {
+    gView.classList.add('hidden');
+    mView.classList.remove('hidden');
+    bM.className = 'px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-800 text-white shadow transition';
+    bG.className = 'px-3 py-1.5 text-xs font-semibold rounded-lg text-slate-400 hover:text-white transition';
+    renderGranularMatrix();
+  }
+}
+
+function toggleSidebar() {
+  document.getElementById('sidebarPanel').classList.toggle('-translate-x-full');
+}
+
+/**
+ * Render Left Sidebar List of Variations
+ */
+function renderSidebarList() {
+  const query = document.getElementById('searchInput').value.trim().toLowerCase();
+  const container = document.getElementById('variationList');
+
+  const filtered = VARIATIONS.filter(v => {
+    if (currentCategory !== 'all' && v.category !== currentCategory) return false;
+    if (currentStateFilter !== 'all' && !v.state.includes(currentStateFilter)) return false;
+    if (query) {
+      const hay = `${v.title} ${v.shortName} ${v.state} ${v.sanskrit} ${v.agatiCount} ${v.gatiCount}`.toLowerCase();
+      if (!hay.includes(query)) return false;
+    }
+    return true;
+  });
+
+  if (filtered.length === 0) {
+    container.innerHTML = `<div class="p-6 text-center text-xs text-slate-500">No variations match your filter.</div>`;
+    return;
+  }
+
+  container.innerHTML = filtered.map(v => {
+    const isSelected = v.id === currentVariationId;
+    const isAp = v.state === 'Aparyapta';
+    const stateBadgeClass = isAp
+      ? 'bg-rose-500/20 text-rose-300 border-rose-500/40'
+      : (v.state === 'Paryapta'
+          ? 'bg-sky-500/20 text-sky-300 border-sky-500/40'
+          : 'bg-purple-500/20 text-purple-300 border-purple-500/40');
+
+    return `
+      <button onclick="selectVariation('${v.id}')"
+        class="w-full text-left rounded-xl p-2.5 border transition flex flex-col gap-1.5 ${
+          isSelected
+            ? 'bg-amber-500/15 border-amber-500/70 shadow-md shadow-amber-500/10'
+            : 'bg-slate-900/60 border-slate-800/80 hover:bg-slate-800/70 hover:border-slate-700'
+        }">
+        <div class="flex items-start justify-between gap-2">
+          <span class="text-xs font-bold ${isSelected ? 'text-amber-300' : 'text-slate-100'} leading-snug">${v.shortName}</span>
+          <span class="shrink-0 px-1.5 py-0.5 text-[10px] font-mono font-semibold rounded border ${stateBadgeClass}">+ ${v.state}</span>
+        </div>
+        <div class="flex items-center justify-between text-[11px] font-mono">
+          <span class="text-emerald-400">Agati: <strong>${v.agatiCount}</strong></span>
+          <span class="text-slate-600">→</span>
+          <span class="text-amber-400">Gati: <strong>${v.gatiCount}</strong></span>
+        </div>
+      </button>
+    `;
+  }).join('');
+}
+
+/**
+ * Compute active Bheda count for a group given mode ('P', 'AP', 'BOTH', 'NONE')
+ */
+function getActiveCount(group, mode) {
+  if (!mode || mode === 'NONE') return 0;
+  if (mode === 'P') return group.pCount;
+  if (mode === 'AP') return group.apCount;
+  if (mode === 'BOTH') return group.pCount + group.apCount;
+  return 0;
+}
+
+/**
+ * Render the Center Node, Banner, and Left/Right Graph Columns
+ */
+function renderMainView() {
+  const v = getCurrentVariation();
+
+  // 1. Update Top Banner
+  const catNames = { narak: 'Narak Gati (14)', dev: 'Devagati (198)', tiryanch: 'Tiryanch Gati (48)', manushya: 'Manushya Gati (303)', special: 'Special / Gunasthana / Veda' };
+  document.getElementById('bannerCategoryBadge').textContent = catNames[v.category] || v.category;
+  document.getElementById('bannerTitle').textContent = v.title;
+  document.getElementById('bannerRule').textContent = v.ruleSummary;
+
+  // 2. Pair Toggle (Paryapta vs Aparyapta of same base variation)
+  const pairSiblings = VARIATIONS.filter(item => item.pairBase === v.pairBase);
+  const pairContainer = document.getElementById('pairToggleContainer');
+  if (pairSiblings.length > 1) {
+    pairContainer.innerHTML = pairSiblings.map(sib => {
+      const active = sib.id === v.id;
+      return `<button onclick="selectVariation('${sib.id}')" class="px-3 py-1.5 rounded-lg text-xs font-bold transition ${
+        active ? 'bg-amber-500 text-slate-950 shadow' : 'text-slate-400 hover:text-white'
+      }">+ ${sib.state}</button>`;
+    }).join('');
+  } else if (v.id === 'man_sammurchim_ap') {
+    pairContainer.innerHTML = `
+      <span class="px-3 py-1.5 rounded-lg text-xs font-bold bg-rose-500 text-white shadow">+ Aparyapta (Niyama)</span>
+      <span class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-500 line-through cursor-not-allowed" title="Sammurchim Manushya never become Paryapta">Paryapta (0 / Impossible)</span>
+    `;
+  } else {
+    pairContainer.innerHTML = `<span class="px-3 py-1.5 rounded-lg text-xs font-bold bg-indigo-500/20 text-indigo-200 border border-indigo-500/40">State: ${v.state}</span>`;
+  }
+
+  // 3. Update Center Node Card
+  document.getElementById('centerNodeTitle').textContent = v.title;
+  document.getElementById('centerNodeSanskrit').textContent = v.sanskrit;
+  const stBadge = document.getElementById('centerStateBadge');
+  stBadge.textContent = v.state;
+  stBadge.className = v.state === 'Aparyapta'
+    ? 'px-2.5 py-1 rounded-lg text-xs font-bold bg-rose-500/20 text-rose-300 border border-rose-500/40'
+    : 'px-2.5 py-1 rounded-lg text-xs font-bold bg-sky-500/20 text-sky-300 border border-sky-500/40';
+
+  document.getElementById('centerAgatiMetric').textContent = v.agatiCount;
+  document.getElementById('centerAgatiSub').textContent = v.agatiFormula;
+  document.getElementById('centerGatiMetric').textContent = v.gatiCount;
+  document.getElementById('centerGatiSub').textContent = v.gatiFormula;
+  document.getElementById('centerRuleDetail').textContent = v.ruleSummary;
+
+  document.getElementById('agatiFormulaBadge').textContent = `Total: ${v.agatiCount}`;
+  document.getElementById('gatiFormulaBadge').textContent = `Total: ${v.gatiCount}`;
+  document.getElementById('agatiTotalCount').textContent = v.agatiCount;
+  document.getElementById('gatiTotalCount').textContent = v.gatiCount;
+
+  document.getElementById('agatiBreakdownList').innerHTML = v.agatiList.map(item => `<li>${item}</li>`).join('');
+  document.getElementById('gatiBreakdownList').innerHTML = v.gatiList.map(item => `<li>${item}</li>`).join('');
+
+  // 4. Special Gati Terminal Highlights (Moksha / Amar)
+  const mokshaEl = document.getElementById('node-gati-moksha');
+  const amarEl = document.getElementById('node-gati-amar');
+  mokshaEl.className = v.specialGati === 'MOKSHA'
+    ? 'node-card rounded-xl p-2.5 border-2 border-purple-400 bg-purple-950/60 shadow-lg shadow-purple-500/20'
+    : 'node-card rounded-xl p-2.5 border border-slate-800 bg-slate-900/50 opacity-40';
+  amarEl.className = v.specialGati === 'AMAR'
+    ? 'node-card rounded-xl p-2.5 border-2 border-cyan-400 bg-cyan-950/60 shadow-lg shadow-cyan-500/20'
+    : 'node-card rounded-xl p-2.5 border border-slate-800 bg-slate-900/50 opacity-40';
+
+  // 5. Render Left Column (AGATI Nodes) & Right Column (GATI Nodes)
+  renderColumnNodes('agatiNodesContainer', v.agatiNodes, 'agati');
+  renderColumnNodes('gatiNodesContainer', v.gatiNodes, 'gati');
+
+  if (currentGraphMode === 'grouped') {
+    requestAnimationFrame(drawGraphEdges);
+  } else {
+    renderGranularMatrix();
+  }
+}
+
+/**
+ * Render Grouped Bheda Nodes for Agati (Left) or Gati (Right)
+ */
+function renderColumnNodes(containerId, activeMap, side) {
+  const container = document.getElementById(containerId);
+  const gatis = ['Naraki', 'Tiryanch', 'Manushya', 'Devagati'];
+
+  container.innerHTML = gatis.map(gatiName => {
+    const groups = BHEDA_GROUPS.filter(g => g.gati === gatiName);
+    const meta = GATI_META[gatiName];
+    let groupActiveSum = 0;
+
+    const rowsHtml = groups.map(g => {
+      const mode = activeMap[g.id] || 'NONE';
+      const count = getActiveCount(g, mode);
+      groupActiveSum += count;
+      const isActive = count > 0;
+
+      const pActive = mode === 'P' || mode === 'BOTH';
+      const apActive = mode === 'AP' || mode === 'BOTH';
+
+      const activeBorder = side === 'agati'
+        ? 'border-emerald-500/60 bg-emerald-950/25 shadow-sm shadow-emerald-500/10'
+        : 'border-amber-500/60 bg-amber-950/25 shadow-sm shadow-amber-500/10';
+
+      const countColor = side === 'agati' ? 'text-emerald-400' : 'text-amber-400';
+
+      return `
+        <div id="node-${side}-${g.id}"
+          data-active="${isActive}"
+          onmouseenter="showNodeTooltip(event, '${g.id}', '${side}', '${mode}')"
+          onmouseleave="hideNodeTooltip()"
+          onclick="selectVariation('${g.jumpId}')"
+          class="node-card cursor-pointer rounded-lg px-2.5 py-1.5 border flex items-center justify-between gap-2 ${
+            isActive ? activeBorder : 'border-slate-800/70 bg-slate-950/40 opacity-40 hover:opacity-75'
+          }">
+          <div class="min-w-0 flex-1">
+            <div class="text-[11px] font-semibold truncate ${isActive ? 'text-slate-100' : 'text-slate-400'}">${g.label}</div>
+          </div>
+          <div class="shrink-0 flex items-center gap-1">
+            ${g.pCount > 0 ? `<span class="px-1.5 py-0.5 rounded text-[9px] font-mono font-bold ${
+              pActive ? 'bg-sky-500/25 text-sky-300 border border-sky-400/50' : 'bg-slate-900 text-slate-600'
+            }">P:${g.pCount}</span>` : ''}
+            ${g.apCount > 0 ? `<span class="px-1.5 py-0.5 rounded text-[9px] font-mono font-bold ${
+              apActive ? 'bg-rose-500/25 text-rose-300 border border-rose-400/50' : 'bg-slate-900 text-slate-600'
+            }">Ap:${g.apCount}</span>` : ''}
+            <span class="w-8 text-right font-mono text-[11px] font-extrabold ${isActive ? countColor : 'text-slate-600'}">
+              ${isActive ? count : '0'}
+            </span>
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    return `
+      <div class="rounded-xl bg-slate-900/70 border border-slate-800 p-2.5 space-y-1.5">
+        <div class="flex items-center justify-between px-1 pb-1 border-b border-slate-800/80">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-slate-300">${meta.title}</span>
+          <span class="text-[11px] font-mono font-bold ${groupActiveSum > 0 ? (side === 'agati' ? 'text-emerald-400' : 'text-amber-400') : 'text-slate-500'}">
+            ${groupActiveSum} / ${meta.total}
+          </span>
+        </div>
+        <div class="space-y-1">
+          ${rowsHtml}
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+/**
+ * Draw Animated SVG Cubic Bézier Edges Between Active Agati -> Center -> Active Gati
+ */
+function drawGraphEdges() {
+  const svg = document.getElementById('graphEdgesSvg');
+  const wrapper = document.getElementById('groupedGraphView');
+  const centerNode = document.getElementById('centerFocusNode');
+  if (!svg || !wrapper || !centerNode || window.innerWidth < 1024) {
+    if (svg) svg.innerHTML = '';
+    return;
+  }
+
+  const wrapRect = wrapper.getBoundingClientRect();
+  const cRect = centerNode.getBoundingClientRect();
+
+  const cLeftX = cRect.left - wrapRect.left;
+  const cRightX = cRect.right - wrapRect.left;
+  const cMidY = cRect.top - wrapRect.top + Math.min(cRect.height * 0.35, 180);
+
+  let pathsHtml = `
+    <defs>
+      <marker id="arrowAgati" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto">
+        <path d="M0,0 L6,3 L0,6 Z" fill="#10b981" />
+      </marker>
+      <marker id="arrowGati" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto">
+        <path d="M0,0 L6,3 L0,6 Z" fill="#f59e0b" />
+      </marker>
+    </defs>
+  `;
+
+  // 1. Incoming Agati Edges (Left -> Center)
+  document.querySelectorAll('[id^="node-agati-"][data-active="true"]').forEach((el, idx) => {
+    const r = el.getBoundingClientRect();
+    const startX = r.right - wrapRect.left;
+    const startY = r.top - wrapRect.top + r.height / 2;
+    const endX = cLeftX - 4;
+    const endY = cMidY + ((idx % 7) - 3) * 8;
+    const cp1X = startX + (endX - startX) * 0.48;
+    const cp2X = startX + (endX - startX) * 0.52;
+
+    pathsHtml += `<path d="M ${startX} ${startY} C ${cp1X} ${startY}, ${cp2X} ${endY}, ${endX} ${endY}"
+      fill="none" stroke="rgba(16, 185, 129, 0.45)" stroke-width="1.75" class="flow-edge-agati" marker-end="url(#arrowAgati)" />`;
+  });
+
+  // 2. Outgoing Gati Edges (Center -> Right)
+  document.querySelectorAll('[id^="node-gati-"][data-active="true"]').forEach((el, idx) => {
+    const r = el.getBoundingClientRect();
+    const startX = cRightX + 4;
+    const startY = cMidY + ((idx % 7) - 3) * 8;
+    const endX = r.left - wrapRect.left - 4;
+    const endY = r.top - wrapRect.top + r.height / 2;
+    const cp1X = startX + (endX - startX) * 0.48;
+    const cp2X = startX + (endX - startX) * 0.52;
+
+    pathsHtml += `<path d="M ${startX} ${startY} C ${cp1X} ${startY}, ${cp2X} ${endY}, ${endX} ${endY}"
+      fill="none" stroke="rgba(245, 158, 11, 0.5)" stroke-width="1.75" class="flow-edge-gati" marker-end="url(#arrowGati)" />`;
+  });
+
+  // 3. Special Gati Edge (Moksha / Amar)
+  const v = getCurrentVariation();
+  if (v.specialGati === 'MOKSHA' || v.specialGati === 'AMAR') {
+    const targetEl = document.getElementById(v.specialGati === 'MOKSHA' ? 'node-gati-moksha' : 'node-gati-amar');
+    if (targetEl) {
+      const r = targetEl.getBoundingClientRect();
+      const startX = cRightX + 4;
+      const startY = cMidY;
+      const endX = r.left - wrapRect.left - 4;
+      const endY = r.top - wrapRect.top + r.height / 2;
+      const strokeColor = v.specialGati === 'MOKSHA' ? '#c084fc' : '#22d3ee';
+      pathsHtml += `<path d="M ${startX} ${startY} C ${startX + 40} ${startY}, ${endX - 40} ${endY}, ${endX} ${endY}"
+        fill="none" stroke="${strokeColor}" stroke-width="2.5" class="flow-edge-gati" />`;
+    }
+  }
+
+  svg.innerHTML = pathsHtml;
+}
+
+/**
+ * Render Granular 563-Bheda Matrix View (Explicit Paryapta & Aparyapta Unit Pills)
+ */
+function renderGranularMatrix() {
+  const v = getCurrentVariation();
+  const container = document.getElementById('granularMatrixContainer');
+  const gatis = ['Naraki', 'Tiryanch', 'Manushya', 'Devagati'];
+
+  container.innerHTML = gatis.map(gatiName => {
+    const meta = GATI_META[gatiName];
+    const groups = BHEDA_GROUPS.filter(g => g.gati === gatiName);
+
+    const blocksHtml = groups.map(g => {
+      const aMode = v.agatiNodes[g.id] || 'NONE';
+      const gMode = v.gatiNodes[g.id] || 'NONE';
+
+      const pInAgati = aMode === 'P' || aMode === 'BOTH';
+      const pInGati  = gMode === 'P' || gMode === 'BOTH';
+      const apInAgati = aMode === 'AP' || aMode === 'BOTH';
+      const apInGati  = gMode === 'AP' || gMode === 'BOTH';
+
+      const pillStyle = (inA, inG) => {
+        if (inA && inG) return 'bg-gradient-to-r from-emerald-500/25 to-amber-500/25 border-emerald-400 text-white font-bold';
+        if (inA) return 'bg-emerald-500/20 border-emerald-400/70 text-emerald-200 font-semibold';
+        if (inG) return 'bg-amber-500/20 border-amber-400/70 text-amber-200 font-semibold';
+        return 'bg-slate-950/60 border-slate-800/80 text-slate-600';
+      };
+
+      return `
+        <div onclick="selectVariation('${g.jumpId}')" class="cursor-pointer rounded-xl bg-slate-900/80 border border-slate-800 hover:border-slate-600 p-2.5 space-y-2 transition">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-semibold text-slate-200">${g.label}</span>
+            <span class="text-[10px] font-mono text-slate-400">${g.pCount + g.apCount} bhedas</span>
+          </div>
+          <div class="grid grid-cols-2 gap-1.5 text-[11px] font-mono">
+            <div class="rounded-lg px-2 py-1 border ${pillStyle(pInAgati, pInGati)} flex items-center justify-between">
+              <span>Paryapta (${g.pCount})</span>
+              <span>${pInAgati && pInGati ? '⇄' : (pInAgati ? '←In' : (pInGati ? 'Out→' : '—'))}</span>
+            </div>
+            <div class="rounded-lg px-2 py-1 border ${pillStyle(apInAgati, apInGati)} flex items-center justify-between">
+              <span>Aparyapta (${g.apCount})</span>
+              <span>${apInAgati && apInGati ? '⇄' : (apInAgati ? '←In' : (apInGati ? 'Out→' : '—'))}</span>
+            </div>
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    return `
+      <div class="rounded-2xl bg-slate-950/70 border border-slate-800 p-3 space-y-2.5">
+        <div class="flex items-center justify-between border-b border-slate-800 pb-2">
+          <h4 class="text-xs font-extrabold uppercase tracking-wider text-white">${meta.title}</h4>
+        </div>
+        <div class="space-y-2">
+          ${blocksHtml}
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+/**
+ * Interactive Hover Tooltip
+ */
+function showNodeTooltip(event, groupId, side, mode) {
+  const g = BHEDA_GROUPS.find(item => item.id === groupId);
+  if (!g) return;
+  const tip = document.getElementById('graphTooltip');
+  const title = document.getElementById('tooltipTitle');
+  const body = document.getElementById('tooltipBody');
+
+  const count = getActiveCount(g, mode);
+  const statusText = mode === 'NONE'
+    ? `<span class="text-slate-400">Inactive (0 bhedas) for this variation</span>`
+    : `<span class="${side === 'agati' ? 'text-emerald-400' : 'text-amber-400'} font-bold">Active (${count} bhedas — ${mode === 'BOTH' ? 'Both Paryapta & Aparyapta' : (mode === 'P' ? 'Paryapta ONLY' : 'Aparyapta ONLY')})</span>`;
+
+  title.textContent = `${g.label} (${g.gati})`;
+  body.innerHTML = `
+    <div>${statusText}</div>
+    <div class="text-slate-400 text-[11px] mt-1">${g.note}</div>
+    <div class="font-mono text-[10px] text-slate-300 mt-1">Breakdown: ${g.pCount} Paryapta + ${g.apCount} Aparyapta = ${g.pCount + g.apCount}</div>
+  `;
+
+  tip.classList.remove('hidden');
+  const x = Math.min(event.clientX + 14, window.innerWidth - 330);
+  const y = Math.min(event.clientY + 14, window.innerHeight - 150);
+  tip.style.left = `${x}px`;
+  tip.style.top = `${y}px`;
+}
+
+function hideNodeTooltip() {
+  document.getElementById('graphTooltip').classList.add('hidden');
+}
+
+// Recompute SVG edge coordinates smoothly on window resize or scroll
+window.addEventListener('resize', () => {
+  if (currentGraphMode === 'grouped') requestAnimationFrame(drawGraphEdges);
+});
+window.addEventListener('scroll', () => {
+  if (currentGraphMode === 'grouped') requestAnimationFrame(drawGraphEdges);
+}, { passive: true });
+
+// Initialize Application on Load
+window.addEventListener('DOMContentLoaded', () => {
+  renderSidebarList();
+  renderMainView();
+});
+</script>
+</body>
+</html>
